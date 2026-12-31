@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Motion Studio v3 — AI NLE Video Editor</title>
+  <title>Motion Studio v4 — AI Video &amp; Fotoğraf Kurgu Stüdyosu</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #090B10;
-      --surface: #111520;
-      --card: #171C2A;
-      --card-2: #1D2334;
+      --bg: #080A0F;
+      --surface: #10141E;
+      --card: #161B28;
+      --card-2: #1C2333;
       --line: rgba(255, 255, 255, 0.08);
       --line-strong: rgba(255, 255, 255, 0.16);
       --text: #F1F5F9;
@@ -28,30 +28,15 @@
 
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
-    body {
-      font-family: 'Inter', system-ui, sans-serif;
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
-
+    body { font-family: 'Inter', system-ui, sans-serif; display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden; }
     .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
 
-    /* ===== TOP STUDIO BAR ===== */
+    /* Top Bar */
     .studio-top {
-      height: 60px;
-      background: rgba(17, 21, 32, 0.92);
-      backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--line);
-      padding: 0 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      position: sticky;
-      top: 0;
-      z-index: 40;
+      height: 60px; background: rgba(16, 20, 30, 0.94); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line); padding: 0 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      position: sticky; top: 0; z-index: 40;
     }
     .top-left, .top-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
@@ -59,110 +44,57 @@
       width: 34px; height: 34px; border-radius: 10px;
       background: linear-gradient(135deg, var(--accent), var(--violet));
       display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #FFF;
-      box-shadow: 0 0 20px rgba(240, 100, 73, 0.4);
+      box-shadow: 0 0 20px rgba(240, 100, 73, 0.35);
     }
     .brand-txt { font-weight: 800; font-size: 14.5px; letter-spacing: -0.02em; }
-    .ver-pill {
-      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
-      background: rgba(139, 92, 246, 0.2); color: #C4B5FD; border: 1px solid rgba(139, 92, 246, 0.4);
-    }
-
+    .ver-pill { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(16,185,129,0.18); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.38); }
     .proj-title-input {
       background: transparent; border: 1px solid transparent; color: var(--text);
-      font-size: 14px; font-weight: 700; padding: 5px 10px; border-radius: 8px;
-      width: 210px; max-width: 26vw;
+      font-size: 14px; font-weight: 700; padding: 5px 10px; border-radius: 8px; width: 200px; max-width: 24vw;
     }
-    .proj-title-input:hover, .proj-title-input:focus {
-      outline: none; background: var(--card); border-color: var(--line-strong);
-    }
+    .proj-title-input:hover, .proj-title-input:focus { outline: none; background: var(--card); border-color: var(--line-strong); }
 
-    /* Step Nav Pills */
-    .step-nav {
-      display: flex; align-items: center; gap: 4px;
-      background: var(--bg); padding: 4px; border-radius: 11px; border: 1px solid var(--line);
-    }
+    .step-nav { display: flex; gap: 4px; background: var(--bg); padding: 4px; border-radius: 11px; border: 1px solid var(--line); }
     .step-tab {
-      border: 0; background: transparent; color: var(--muted); font-family: inherit;
-      font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 8px;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s;
-      white-space: nowrap;
+      border: 0; background: transparent; color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 600;
+      padding: 6px 12px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
     }
     .step-tab:hover { color: var(--text); }
-    .step-tab.active {
-      background: linear-gradient(135deg, rgba(240,100,73,0.22), rgba(139,92,246,0.22));
-      color: #FFF; border: 1px solid rgba(240,100,73,0.45);
-    }
-    .step-n {
-      width: 17px; height: 17px; border-radius: 999px; font-size: 10px; font-weight: 800;
-      display: grid; place-items: center; background: rgba(255,255,255,0.12);
-    }
+    .step-tab.active { background: linear-gradient(135deg, rgba(240,100,73,0.22), rgba(139,92,246,0.22)); color: #FFF; border: 1px solid rgba(240,100,73,0.45); }
+    .step-n { width: 17px; height: 17px; border-radius: 999px; font-size: 10px; font-weight: 800; display: grid; place-items: center; background: rgba(255,255,255,0.12); }
 
-    /* Live Status Chips */
-    .status-chips { display: flex; align-items: center; gap: 6px; }
-    .s-chip {
-      font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 999px;
-      background: var(--card); border: 1px solid var(--line); color: #CBD5E1;
-      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
-    }
+    .status-chips { display: flex; gap: 6px; }
+    .s-chip { font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: #CBD5E1; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
     .dot { width: 7px; height: 7px; border-radius: 999px; background: #64748B; display: inline-block; }
     .dot.ok { background: var(--green); box-shadow: 0 0 8px rgba(16,185,129,0.75); }
     .dot.warn { background: var(--amber); }
     .dot.err { background: var(--red); }
 
-    /* ===== MAIN SHELL ===== */
+    /* Shell */
     .app-body { display: flex; flex: 1; min-height: 0; }
-
-    /* Sidebar */
     .sidebar {
-      width: 256px; flex-shrink: 0; background: var(--surface);
-      border-right: 1px solid var(--line); padding: 14px;
-      display: flex; flex-direction: column; gap: 12px;
+      width: 248px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--line);
+      padding: 14px; display: flex; flex-direction: column; gap: 12px;
       height: calc(100vh - 60px); position: sticky; top: 60px;
     }
-    .search-box {
-      width: 100%; background: var(--bg); border: 1px solid var(--line);
-      color: var(--text); border-radius: 9px; padding: 8px 11px; font-size: 12.5px;
-    }
-    .search-box:focus { outline: none; border-color: var(--violet); }
+    .search-box { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 9px; padding: 8px 11px; font-size: 12.5px; }
     .sb-label { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); padding: 2px 4px; }
     .proj-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-    .proj-item {
-      padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.02);
-      border: 1px solid transparent; cursor: pointer; position: relative; transition: all 0.14s;
-    }
+    .proj-item { padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.02); border: 1px solid transparent; cursor: pointer; position: relative; }
     .proj-item:hover { background: var(--card); }
-    .proj-item.active {
-      background: linear-gradient(135deg, rgba(240,100,73,0.16), rgba(139,92,246,0.12));
-      border-color: rgba(240,100,73,0.5);
-    }
+    .proj-item.active { background: linear-gradient(135deg, rgba(240,100,73,0.16), rgba(139,92,246,0.12)); border-color: rgba(240,100,73,0.5); }
     .proj-name { font-size: 13px; font-weight: 600; padding-right: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .proj-sub { margin-top: 5px; display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
-    .proj-del {
-      position: absolute; top: 8px; right: 7px; border: 0; background: transparent;
-      color: var(--muted); cursor: pointer; border-radius: 6px; width: 20px; height: 20px; font-size: 14px;
-    }
+    .proj-del { position: absolute; top: 8px; right: 7px; border: 0; background: transparent; color: var(--muted); cursor: pointer; border-radius: 6px; width: 20px; height: 20px; font-size: 14px; }
     .proj-del:hover { color: #FFF; background: rgba(239,68,68,0.65); }
 
     /* Buttons */
-    .btn {
-      font-family: inherit; border: 0; border-radius: 10px; padding: 9px 14px;
-      font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex;
-      align-items: center; justify-content: center; gap: 7px; transition: all 0.15s; text-decoration: none;
-    }
+    .btn { font-family: inherit; border: 0; border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; transition: all 0.15s; text-decoration: none; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #FFF; box-shadow: 0 6px 20px -6px rgba(240, 100, 73, 0.7);
-    }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #FFF; box-shadow: 0 6px 20px -6px rgba(240, 100, 73, 0.7); }
     .btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
-    .btn-violet {
-      background: linear-gradient(135deg, #7C3AED, #8B5CF6);
-      color: #FFF; box-shadow: 0 6px 20px -6px rgba(139, 92, 246, 0.65);
-    }
-    .btn-violet:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
-    .btn-ghost {
-      background: var(--card); color: var(--text); border: 1px solid var(--line);
-    }
+    .btn-violet { background: linear-gradient(135deg, #7C3AED, #8B5CF6); color: #FFF; box-shadow: 0 6px 20px -6px rgba(139, 92, 246, 0.65); }
+    .btn-ghost { background: var(--card); color: var(--text); border: 1px solid var(--line); }
     .btn-ghost:hover:not(:disabled) { background: var(--card-2); border-color: var(--line-strong); }
     .btn-danger { background: rgba(239,68,68,0.2); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.45); }
     .btn-sm { padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
@@ -171,235 +103,170 @@
     .workspace { flex: 1; padding: 20px 22px 60px; min-width: 0; max-width: 1420px; width: 100%; margin: 0 auto; }
     .tab-panel { display: none; flex-direction: column; gap: 18px; }
     .tab-panel.active { display: flex; }
-
-    .card {
-      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-      padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;
-    }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
     .card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .card-title { font-size: 15.5px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin: 0; }
     .card-sub { font-size: 12px; color: var(--muted); }
-
     .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: start; }
-    .nle-split { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 18px; align-items: start; }
+    .nle-split { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 18px; align-items: start; }
 
-    /* Dropzone */
-    .dropzone {
-      border: 1.5px dashed rgba(255,255,255,0.18); border-radius: 12px;
-      padding: 22px 16px; text-align: center; cursor: pointer;
-      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(139,92,246,0.04));
-      transition: all 0.15s;
-    }
+    /* Dropzone & Asset Grid */
+    .dropzone { border: 1.5px dashed rgba(255,255,255,0.18); border-radius: 12px; padding: 22px 16px; text-align: center; cursor: pointer; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(139,92,246,0.04)); }
     .dropzone:hover, .dropzone.drag { border-color: var(--accent); background: rgba(240,100,73,0.08); }
     .dz-t { font-size: 13.5px; font-weight: 600; margin-top: 6px; }
     .dz-s { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
-
-    /* Asset grid */
-    .asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 9px; }
-    .asset-tile {
-      border-radius: 10px; border: 1px solid var(--line); background: var(--card);
-      overflow: hidden; position: relative;
-    }
-    .asset-thumb {
-      height: 78px; display: grid; place-items: center; font-size: 10px; font-weight: 800;
-      letter-spacing: 0.1em; text-transform: uppercase; color: #FFF;
-    }
-    .asset-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 9px; }
+    .asset-tile { border-radius: 10px; border: 1px solid var(--line); background: var(--card); overflow: hidden; position: relative; }
+    .asset-thumb { height: 80px; display: grid; place-items: center; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #FFF; }
+    .asset-thumb img, .asset-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
     .kind-audio { background: linear-gradient(135deg, #059669, #065F46); }
     .kind-video { background: linear-gradient(135deg, #DC2626, #991B1B); }
     .kind-text { background: linear-gradient(135deg, #6D28D9, #4C1D95); }
     .asset-meta { padding: 6px 8px; font-size: 10.5px; }
     .asset-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .asset-sz { color: var(--muted); font-size: 9.5px; margin-top: 2px; }
-    .asset-x {
-      position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 999px;
-      border: 0; background: rgba(0,0,0,0.7); color: #FFF; cursor: pointer; font-size: 12px;
-    }
+    .asset-x { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 999px; border: 0; background: rgba(0,0,0,0.72); color: #FFF; cursor: pointer; font-size: 12px; }
     .asset-x:hover { background: var(--red); }
 
-    /* Inputs */
+    /* Controls */
     textarea, input[type="text"], input[type="url"], input[type="number"], input[type="password"], select {
-      font-family: inherit; background: var(--bg); border: 1px solid var(--line);
-      color: var(--text); border-radius: 10px; padding: 9px 12px; font-size: 13px; width: 100%;
+      font-family: inherit; background: var(--bg); border: 1px solid var(--line); color: var(--text);
+      border-radius: 10px; padding: 9px 12px; font-size: 13px; width: 100%;
     }
-    textarea:focus, input:focus, select:focus {
-      outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(240,100,73,0.16);
-    }
-    textarea { min-height: 112px; resize: vertical; line-height: 1.5; }
-    label { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    textarea:focus, input:focus, select:focus { outline: none; border-color: var(--accent); }
+    textarea { min-height: 106px; resize: vertical; line-height: 1.5; }
+    label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
 
-    /* Templates pills */
-    .tpl-pills { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-    .tpl-pill {
-      padding: 10px 11px; border-radius: 10px; background: var(--card); border: 1px solid var(--line);
-      cursor: pointer; transition: all 0.14s; text-align: left;
-    }
-    .tpl-pill:hover { border-color: var(--line-strong); }
-    .tpl-pill.active {
-      background: linear-gradient(135deg, rgba(240,100,73,0.2), rgba(139,92,246,0.14));
-      border-color: var(--accent);
-    }
-    .tpl-ratio { font-size: 10px; font-weight: 700; color: var(--accent-2); text-transform: uppercase; letter-spacing: 0.06em; }
-    .tpl-nm { font-size: 12.5px; font-weight: 700; margin-top: 3px; color: var(--text); }
+    .tpl-pills { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; }
+    .tpl-pill { padding: 10px 11px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); cursor: pointer; text-align: left; }
+    .tpl-pill.active { background: linear-gradient(135deg, rgba(240,100,73,0.22), rgba(139,92,246,0.14)); border-color: var(--accent); }
+    .tpl-ratio { font-size: 9.5px; font-weight: 700; color: var(--accent-2); text-transform: uppercase; letter-spacing: 0.06em; }
+    .tpl-nm { font-size: 12px; font-weight: 700; margin-top: 2px; color: var(--text); }
 
-    /* Prompt chips */
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip {
-      border: 1px solid var(--line); background: var(--card); color: #CBD5E1;
-      font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 999px; cursor: pointer;
-    }
+    .chip { border: 1px solid var(--line); background: var(--card); color: #CBD5E1; font-size: 11px; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
     .chip:hover { border-color: var(--violet); color: #DDD6FE; }
 
-    /* Cinema Live Monitor */
-    .monitor-shell {
-      background: #050608; border: 1px solid var(--line); border-radius: 14px; padding: 14px;
-      display: flex; flex-direction: column; gap: 12px;
+    /* Real Video/Photo Preview Monitor */
+    .monitor-shell { background: #050608; border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .video-stage {
+      position: relative; border-radius: 10px; overflow: hidden; background: #0B0D12;
+      aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center; margin: 0 auto; width: 100%;
     }
-    .live-stage {
-      border-radius: 10px; aspect-ratio: 16 / 9; padding: 24px 28px;
-      display: flex; flex-direction: column; justify-content: space-between;
-      position: relative; overflow: hidden; transition: background 0.3s ease;
+    .video-stage.vertical { aspect-ratio: 9 / 16; max-height: 440px; width: auto; }
+    .video-stage.square { aspect-ratio: 1 / 1; max-height: 400px; width: auto; }
+    .media-layer {
+      position: absolute; inset: 0; overflow: hidden; display: flex; align-items: center; justify-content: center;
+      transition: filter 0.3s ease;
     }
-    .live-stage.vertical { aspect-ratio: 9 / 16; max-height: 410px; margin: 0 auto; padding: 20px 16px; }
-    .live-stage.cream { background: #F3EFE6; color: #2B231D; }
-    .live-stage.lilac { background: #D8D0E5; color: #2B231D; }
-    .live-stage.espresso { background: #2B231D; color: #F3EFE6; }
-    .live-cards-row { display: grid; gap: 10px; width: 100%; }
-    .live-mini-card {
-      background: #EAE2D3; color: #2B231D; border-radius: 10px; padding: 10px 12px;
-      border-top: 3px solid #D95D39; box-shadow: 0 8px 18px -10px rgba(0,0,0,0.3);
+    .media-layer img, .media-layer video {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform 3s ease-out;
     }
-    .live-flow { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
-    .live-node {
-      background: #EAE2D3; color: #2B231D; border-radius: 10px; padding: 9px 12px;
-      border-top: 3px solid #D95D39; text-align: center; min-width: 96px;
+    .grade-tint { position: absolute; inset: 0; pointer-events: none; }
+    .grade-vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 76% 72% at 50% 50%, transparent 46%, rgba(0,0,0,0.5) 100%); }
+    .atmo-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .snow-flake {
+      position: absolute; width: 5px; height: 5px; border-radius: 999px; background: #FFF;
+      box-shadow: 0 0 8px rgba(255,255,255,0.8); animation: fall linear infinite;
     }
-    .live-arrow { color: #D95D39; font-weight: 800; font-size: 18px; }
-    .live-hl { color: #D95D39; border-bottom: 3px solid #D95D39; }
-    .live-table {
-      width: 100%; border-collapse: collapse; background: #EAE2D3; color: #2B231D;
-      border-radius: 10px; overflow: hidden; font-size: 11.5px;
+    @keyframes fall {
+      0% { transform: translateY(-10px) translateX(0); opacity: 0; }
+      15% { opacity: 0.85; }
+      85% { opacity: 0.75; }
+      100% { transform: translateY(450px) translateX(22px); opacity: 0; }
     }
-    .live-table th, .live-table td { padding: 7px 10px; text-align: left; border-bottom: 1px solid rgba(43,35,29,0.1); }
-    .live-table th { font-size: 10px; text-transform: uppercase; color: #706256; }
+    .overlay-wrap {
+      position: absolute; inset: 0; padding: 28px 22px; display: flex; flex-direction: column;
+      align-items: center; text-align: center; pointer-events: none;
+    }
+    .overlay-text { color: #FFF; font-weight: 700; text-shadow: 0 4px 20px rgba(0,0,0,0.72); line-height: 1.18; max-width: 90%; }
 
-    .monitor-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    /* Color Grade CSS presets */
+    .g-none { filter: none; }
+    .g-winter-cozy { filter: contrast(1.09) saturate(1.12) brightness(0.98) sepia(0.12); }
+    .g-cinematic-warm { filter: contrast(1.14) saturate(1.08) sepia(0.18) brightness(0.96); }
+    .g-teal-orange { filter: contrast(1.18) saturate(1.22) brightness(0.96); }
+    .g-moody-dark { filter: contrast(1.22) saturate(0.76) brightness(0.84); }
+    .g-vintage-film { filter: contrast(0.96) saturate(0.84) sepia(0.28) brightness(1.02); }
+    .g-pastel-soft { filter: contrast(0.92) saturate(0.92) brightness(1.08); }
+    .g-bw-noir { filter: grayscale(1) contrast(1.28) brightness(0.95); }
+    .g-vivid { filter: contrast(1.12) saturate(1.36) brightness(1.03); }
 
-    /* NLE Timeline Track */
-    .tl-track {
-      display: flex; gap: 6px; padding: 10px; background: var(--bg);
-      border: 1px solid var(--line); border-radius: 12px; overflow-x: auto;
-    }
+    .ctrl-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    /* Timeline Track */
+    .tl-track { display: flex; gap: 6px; padding: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
     .tl-clip {
-      min-width: 96px; padding: 9px 11px; border-radius: 9px; cursor: pointer;
-      border: 2px solid transparent; display: flex; flex-direction: column; gap: 4px;
-      transition: all 0.14s;
+      min-width: 112px; height: 74px; border-radius: 9px; overflow: hidden; cursor: pointer;
+      border: 2px solid transparent; position: relative; background: var(--card-2); flex-shrink: 0;
     }
-    .tl-clip.cream { background: #E9E2D4; color: #2B231D; }
-    .tl-clip.lilac { background: #CEC3E0; color: #2B231D; }
-    .tl-clip.espresso { background: #362C25; color: #F3EFE6; }
-    .tl-clip.selected { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 6px 16px -6px rgba(240,100,73,0.65); }
-
-    .scenes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 10px; }
-    .scene-ed {
-      background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-      padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    .tl-clip img, .tl-clip video { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0.78; }
+    .tl-clip.selected { border-color: var(--accent); box-shadow: 0 0 16px rgba(240,100,73,0.45); }
+    .tl-clip-lbl {
+      position: absolute; inset: auto 0 0 0; padding: 4px 6px;
+      background: linear-gradient(to top, rgba(0,0,0,0.88), transparent);
+      font-size: 10px; font-weight: 700; display: flex; justify-content: space-between;
     }
-    .scene-ed.selected { border-color: var(--accent); }
 
-    /* Reference Filmstrip */
+    .clips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 10px; }
+    .clip-ed { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 11px; display: flex; flex-direction: column; gap: 7px; }
+    .clip-ed.selected { border-color: var(--accent); }
+
+    /* Reference & Export */
     .seg-tabs { display: inline-flex; background: var(--bg); padding: 3px; border-radius: 9px; border: 1px solid var(--line); }
     .seg-btn { border: 0; background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 600; padding: 5px 11px; border-radius: 7px; cursor: pointer; }
     .seg-btn.active { background: var(--card-2); color: #FFF; }
     .filmstrip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .filmstrip img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 7px; border: 1px solid var(--line); }
-    .bp-box {
-      background: rgba(139,92,246,0.08); border: 1px solid rgba(139,92,246,0.28);
-      border-radius: 12px; padding: 12px; font-size: 12px; display: flex; flex-direction: column; gap: 7px;
-    }
+    .bp-box { background: rgba(139,92,246,0.08); border: 1px solid rgba(139,92,246,0.28); border-radius: 12px; padding: 12px; font-size: 12px; display: flex; flex-direction: column; gap: 7px; }
 
-    /* Export & Render */
     .colab-banner {
       background: linear-gradient(135deg, rgba(240,100,73,0.18) 0%, rgba(139,92,246,0.18) 100%);
       border: 1px solid rgba(240,100,73,0.42); border-radius: 16px; padding: 20px 22px;
       display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
     }
     .render-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .video-frame {
-      background: #050608; border: 1px solid var(--line); border-radius: 10px;
-      aspect-ratio: 16 / 9; display: grid; place-items: center; color: var(--muted);
-      font-size: 12.5px; overflow: hidden;
-    }
+    .video-frame { background: #050608; border: 1px solid var(--line); border-radius: 10px; aspect-ratio: 16 / 9; display: grid; place-items: center; color: var(--muted); font-size: 12.5px; overflow: hidden; }
     .video-frame.vertical { aspect-ratio: 9 / 16; max-height: 400px; margin: 0 auto; }
     .video-frame video { width: 100%; height: 100%; object-fit: contain; background: #000; }
     .prog-track { height: 8px; background: var(--bg); border-radius: 999px; overflow: hidden; }
     .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--violet)); transition: width 0.25s; }
-    .term {
-      background: #050608; border: 1px solid var(--line); border-radius: 10px; padding: 12px;
-      color: #A7F3D0; font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.5;
-      max-height: 200px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
-    }
+    .term { background: #050608; border: 1px solid var(--line); border-radius: 10px; padding: 12px; color: #A7F3D0; font-family: 'JetBrains Mono', monospace; font-size: 11px; max-height: 200px; overflow-y: auto; white-space: pre-wrap; }
 
-    /* Empty Hero */
-    .hero-empty {
-      max-width: 640px; margin: 80px auto; text-align: center;
-      background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 48px 32px;
-    }
-    .hero-empty h1 { font-size: 32px; margin: 0 0 10px; letter-spacing: -0.03em; }
+    .hero-empty { max-width: 640px; margin: 80px auto; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 48px 32px; }
+    .hero-empty h1 { font-size: 32px; margin: 0 0 10px; }
     .hero-empty p { color: var(--muted); font-size: 14.5px; line-height: 1.6; margin: 0 0 24px; }
 
-    /* Modal & Toast */
-    .modal-bg {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.72); backdrop-filter: blur(5px);
-      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 90;
-    }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.72); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 90; }
     .modal-bg.open { display: flex; }
-    .modal {
-      background: var(--surface); border: 1px solid var(--line-strong); border-radius: 18px;
-      padding: 24px; width: 100%; max-width: 490px; display: flex; flex-direction: column; gap: 13px;
-    }
-    .toast {
-      position: fixed; bottom: 20px; right: 20px; background: var(--card-2); color: #FFF;
-      border: 1px solid var(--line-strong); border-left: 4px solid var(--accent);
-      padding: 11px 16px; border-radius: 11px; font-size: 12.5px; font-weight: 500;
-      opacity: 0; transform: translateY(10px); transition: all 0.2s; pointer-events: none; z-index: 120;
-    }
+    .modal { background: var(--surface); border: 1px solid var(--line-strong); border-radius: 18px; padding: 24px; width: 100%; max-width: 490px; display: flex; flex-direction: column; gap: 13px; }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--card-2); color: #FFF; border: 1px solid var(--line-strong); border-left: 4px solid var(--accent); padding: 11px 16px; border-radius: 11px; font-size: 12.5px; opacity: 0; transform: translateY(10px); transition: all 0.2s; pointer-events: none; z-index: 120; }
     .toast.show { opacity: 1; transform: translateY(0); }
 
     .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .badge {
-      font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
-      background: rgba(255,255,255,0.08); color: #E2E8F0;
-    }
+    .badge { font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.08); color: #E2E8F0; }
     .badge-green { background: rgba(16,185,129,0.18); color: #6EE7B7; }
     .badge-accent { background: rgba(240,100,73,0.2); color: #FDBA74; }
 
-    @media (max-width: 1100px) {
-      .grid-2, .nle-split, .render-grid { grid-template-columns: 1fr; }
-      .status-chips { display: none; }
-    }
-    @media (max-width: 820px) {
-      .app-body { flex-direction: column; }
-      .sidebar { width: 100%; height: auto; position: static; }
-      .studio-top { height: auto; flex-wrap: wrap; padding: 10px 14px; }
-    }
+    @media (max-width: 1100px) { .grid-2, .nle-split, .render-grid { grid-template-columns: 1fr; } .status-chips { display: none; } }
+    @media (max-width: 820px) { .app-body { flex-direction: column; } .sidebar { width: 100%; height: auto; position: static; } .studio-top { height: auto; flex-wrap: wrap; padding: 10px 14px; } }
   </style>
 </head>
 <body>
-  <!-- TOP STUDIO BAR -->
   <header class="studio-top">
     <div class="top-left">
       <div class="brand">
         <div class="brand-icon">M</div>
         <div class="brand-txt">Motion Studio</div>
-        <span class="ver-pill">v3.0</span>
+        <span class="ver-pill">v4.0 Video</span>
       </div>
       <input type="text" class="proj-title-input" id="projTitleInput" placeholder="Proje seç..." />
     </div>
 
-    <nav class="step-nav" id="stepNav">
-      <button class="step-tab active" data-tab="assets"><span class="step-n">1</span>Asset &amp; Örnek</button>
-      <button class="step-tab" data-tab="studio"><span class="step-n">2</span>AI Kurgu &amp; Önizleme</button>
+    <nav class="step-nav">
+      <button class="step-tab active" data-tab="assets"><span class="step-n">1</span>Video &amp; Görseller</button>
+      <button class="step-tab" data-tab="studio"><span class="step-n">2</span>Kurgu &amp; Color Grade</button>
       <button class="step-tab" data-tab="export"><span class="step-n">3</span>Colab Export &amp; Render</button>
     </nav>
 
@@ -415,52 +282,43 @@
   </header>
 
   <div class="app-body">
-    <!-- SIDEBAR -->
     <aside class="sidebar">
-      <button class="btn btn-primary" id="btnNewProject" style="width:100%;">+ Yeni Proje</button>
+      <button class="btn btn-primary" id="btnNewProject" style="width:100%;">+ Yeni Video Projesi</button>
       <input type="text" class="search-box" id="searchInput" placeholder="Projelerde ara..." />
       <div class="sb-label">Projelerim</div>
       <div class="proj-list" id="projectList"></div>
       <button class="btn btn-ghost btn-sm" id="btnSaveMeta" style="width:100%;">💾 Projeyi Kaydet</button>
     </aside>
 
-    <!-- MAIN -->
     <main class="workspace">
       <div class="hero-empty" id="emptyState">
-        <h1>Motion Studio <span style="color:var(--accent);">v3</span></h1>
+        <h1>AI Video &amp; Fotoğraf Kurgu Stüdyosu</h1>
         <p>
-          Modern AI video kurgu stüdyosu. <strong>RAR/ZIP</strong> assetlerini yükle,
-          örnek bir <strong>YouTube / yerel video</strong> göster, Gemini &amp; Evren LLM
-          ile dinamik sahneleri kur, <strong>anında canlı izle</strong> ve tek tıkla
-          <strong>Google Colab</strong>'da Full HD render al.
+          Slayt yok, diyagram yok — sadece <strong>senin video ve fotoğrafların</strong>.
+          RAR/ZIP olarak toplu yükle, nasıl bir atmosfer ve müzik istediğini yaz;
+          renk tonlamalı (<strong>color grading</strong>), geçişli ve müzikli videonu
+          burada canlı izleyip tek tıkla <strong>Google Colab</strong>’da Full HD render al.
         </p>
-        <button class="btn btn-primary" style="padding:12px 24px;font-size:14.5px;" onclick="createProject()">+ İlk Projeyi Başlat</button>
+        <button class="btn btn-primary" style="padding:12px 24px;font-size:14.5px;" onclick="createProject()">+ İlk Video Projeni Başlat</button>
       </div>
 
       <div id="workspace" style="display:none;">
-        <!-- TAB 1: ASSETS & REFERENCE VIDEO -->
+        <!-- TAB 1: UPLOAD MEDIA & REFERENCE -->
         <section class="tab-panel active" id="tab-assets">
           <div class="grid-2">
             <div class="card">
               <div class="card-h">
                 <div>
-                  <h2 class="card-title">Asset Kütüphanesi (RAR / ZIP / Medya)</h2>
-                  <div class="card-sub">Sürükle bırak — arşivler otomatik çıkartılır</div>
+                  <h2 class="card-title">Video, Fotoğraf &amp; Ses Havuzu</h2>
+                  <div class="card-sub">Tekil dosya veya <strong>.RAR / .ZIP</strong> yükle — otomatik çıkartılır</div>
                 </div>
                 <span class="badge" id="assetCountBadge">0 dosya</span>
               </div>
               <div class="dropzone" id="dropzone">
                 <input type="file" id="fileInput" multiple style="display:none;" />
-                <div style="font-size:24px;">📦</div>
-                <div class="dz-t">RAR, ZIP, Görsel, Ses veya Video Yükle</div>
-                <div class="dz-s">.rar · .zip · .mp4 · .mov · .mp3 · .m4a · .wav · .png · .jpg · .txt</div>
-              </div>
-              <div id="audioPrepareBar" style="display:none;background:rgba(16,185,129,0.09);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:10px 12px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-                <div style="font-size:12px;"><strong style="color:#6EE7B7;">Ses/Video:</strong> <span id="audioInfoText">0.3s üzeri sessizlikleri kes</span></div>
-                <div class="row">
-                  <button class="btn btn-ghost btn-sm" id="btnTrimOnly">✂ Kes</button>
-                  <button class="btn btn-violet btn-sm" id="btnTrimTranscribe">🎙 Kes + Transkript</button>
-                </div>
+                <div style="font-size:24px;">🎬</div>
+                <div class="dz-t">Video, Fotoğraf, Müzik veya RAR/ZIP Sürükle</div>
+                <div class="dz-s">.mp4 · .mov · .webm · .png · .jpg · .mp3 · .m4a · .wav · .rar · .zip</div>
               </div>
               <div class="asset-grid" id="assetGrid"></div>
             </div>
@@ -468,8 +326,8 @@
             <div class="card">
               <div class="card-h">
                 <div>
-                  <h2 class="card-title">Örnek Video (Stil Klonlama)</h2>
-                  <div class="card-sub">Tempo, kanca ve akışı otomatik öğren</div>
+                  <h2 class="card-title">Örnek Video (İsteğe Bağlı)</h2>
+                  <div class="card-sub">Beğendiğin ritim ve havayı kopyalamak için</div>
                 </div>
                 <div class="seg-tabs">
                   <button class="seg-btn active" data-refmode="youtube">YouTube</button>
@@ -485,81 +343,71 @@
               <div id="refLocalBox" style="display:none;">
                 <div class="dropzone" id="refDropzone" style="padding:16px;">
                   <input type="file" id="refFileInput" accept="video/*" style="display:none;" />
-                  <div style="font-size:22px;">🎞</div>
                   <div class="dz-t">Örnek Video Dosyası Seç</div>
-                  <div class="dz-s">MP4, MOV, WebM — 6 ana kare analiz edilir</div>
                 </div>
               </div>
               <div id="refResultBox" style="display:none;flex-direction:column;gap:10px;">
                 <div class="row" style="justify-content:space-between;">
-                  <span class="badge badge-green">✓ Stil Aktif</span>
+                  <span class="badge badge-green">✓ Örnek Ritim Aktif</span>
                   <button class="btn btn-ghost btn-sm" id="btnClearRef">Kaldır</button>
                 </div>
                 <div class="filmstrip" id="refFilmstrip"></div>
                 <div class="bp-box">
-                  <div><strong id="refSourceTitle"></strong> <span id="refAnalyzedBy" style="color:var(--muted);font-size:10.5px;"></span></div>
                   <div id="refSummary" style="color:#CBD5E1;line-height:1.4;"></div>
-                  <div class="row">
-                    <span class="badge badge-accent" id="refPacing"></span>
-                    <span class="badge" id="refColorMood"></span>
-                    <span class="badge" id="refRecTpl"></span>
-                  </div>
-                  <div style="font-size:11.5px;"><strong>Kanca:</strong> <span id="refHook"></span></div>
-                  <ul id="refOutline" style="margin:0;padding-left:16px;color:#CBD5E1;font-size:11.5px;"></ul>
+                  <div class="row"><span class="badge badge-accent" id="refPacing"></span></div>
                 </div>
               </div>
             </div>
           </div>
           <div class="row" style="justify-content:flex-end;">
-            <button class="btn btn-primary" onclick="switchTab('studio')">Devam: AI Kurgu &amp; Canlı Önizleme →</button>
+            <button class="btn btn-primary" onclick="switchTab('studio')">Devam: Kurgu &amp; Color Grade →</button>
           </div>
         </section>
 
-        <!-- TAB 2: SPLIT-SCREEN AI STUDIO & LIVE PREVIEW -->
+        <!-- TAB 2: REAL VIDEO/PHOTO EDIT & LIVE PREVIEW -->
         <section class="tab-panel" id="tab-studio">
           <div class="nle-split">
-            <!-- Left: Template + Prompt -->
             <div class="card">
               <div class="card-h">
-                <h2 class="card-title">Şablon &amp; Prompt</h2>
+                <h2 class="card-title">Kurgu Stili &amp; Prompt</h2>
                 <button class="btn btn-ghost btn-sm" id="btnFillSample">✨ Örnek</button>
               </div>
               <div class="tpl-pills" id="templateGrid"></div>
               <div class="chips">
-                <button class="chip" onclick="appendChip('Vurucu kanca ile başla.')">+ Kanca</button>
-                <button class="chip" onclick="appendChip('Akış diyagramı ekle.')">+ Diyagram</button>
-                <button class="chip" onclick="appendChip('İstatistik/KPI kartları ekle.')">+ İstatistik</button>
-                <button class="chip" onclick="appendChip('Zaman çizelgesi ekle.')">+ Timeline</button>
-                <button class="chip" onclick="appendChip('Karşılaştırma tablosu ekle.')">+ Tablo</button>
+                <button class="chip" onclick="appendChip('Sade olsun, ekranda yazı olmasın.')">+ Yazısız / Sade</button>
+                <button class="chip" onclick="appendChip('Sıcak kış/noel color grading ve hafif kar yağışı ekle.')">+ Kış / Kar</button>
+                <button class="chip" onclick="appendChip('Arkaya yumuşak noel kış müziği koy.')">+ Noel Müziği</button>
+                <button class="chip" onclick="appendChip('Yumuşak crossfade geçişler ve yavaş zoom olsun.')">+ Yumuşak Geçiş</button>
               </div>
-              <textarea id="promptInput" placeholder="Videoda ne anlatılsın? Gemini & Evren LLM 8 farklı dinamik sahne tipinden konuya en uygunlarını otomatik seçer..."></textarea>
+              <textarea id="promptInput" placeholder="Örn: süslü değil biraz color gradingli, çıtır arkaya noel kış müzikli sade bir video istiyorum elimizdeki görsel ve videolar ile..."></textarea>
               <div class="row" style="justify-content:space-between;">
                 <div class="row">
-                  <div style="width:96px;"><label>Süre (sn)</label><input type="number" id="durationInput" min="8" max="600" value="24" /></div>
+                  <div style="width:96px;"><label>Süre (sn)</label><input type="number" id="durationInput" min="6" max="300" value="20" /></div>
                   <div style="width:96px;"><label>Örnek (sn)</label><input type="number" id="previewSecInput" min="4" max="20" value="8" /></div>
                 </div>
-                <button class="btn btn-primary" id="btnPlan">✨ AI ile Sahneleri Oluştur</button>
+                <button class="btn btn-primary" id="btnPlan">✨ AI ile Kurgula</button>
               </div>
               <div class="row" style="flex-wrap:nowrap;">
-                <input type="text" id="revisionInput" placeholder="Revizyon (örn: 2. sahneyi istatistik yap, tonu daha enerjik yap)" />
+                <input type="text" id="revisionInput" placeholder="Revizyon (örn: daha sıcak renk olsun, geçişler hızlansın)" />
                 <button class="btn btn-violet btn-sm" id="btnRevise" style="flex-shrink:0;padding:9px 13px;">Revize Et</button>
               </div>
             </div>
 
-            <!-- Right: Always-Visible Live Cinema Monitor -->
+            <!-- Real Media Preview Monitor -->
             <div class="card">
               <div class="card-h">
                 <div>
-                  <h2 class="card-title">Canlı Önizleme Monitörü</h2>
-                  <div class="card-sub" id="livePreviewMeta">0 kredi · Anında sahne oynatma</div>
+                  <h2 class="card-title">Gerçek Video / Görsel Önizleme</h2>
+                  <div class="card-sub" id="livePreviewMeta">Renk tonlamalı ve geçişli anlık montaj oynatıcı</div>
                 </div>
-                <span class="badge badge-accent" id="activeRefNotice" style="display:none;">Örnek Stil Bağlı ✓</span>
               </div>
               <div class="monitor-shell">
-                <div class="live-stage espresso" id="liveStage">
-                  <div style="margin:auto;text-align:center;opacity:0.7;">Sol taraftan prompt yazıp <strong>AI ile Sahneleri Oluştur</strong> butonuna bas.</div>
+                <div class="video-stage vertical" id="liveStage">
+                  <div style="padding:24px;text-align:center;color:var(--muted);font-size:13px;">
+                    Önce görsel/video yükle ve <strong>AI ile Kurgula</strong> butonuna bas.
+                  </div>
                 </div>
-                <div class="monitor-controls">
+                <div class="row" style="justify-content:space-between;">
                   <div class="row">
                     <button class="btn btn-ghost btn-sm" id="btnLivePrev">⏮</button>
                     <button class="btn btn-primary btn-sm" id="btnLivePlay">▶ Oynat</button>
@@ -568,39 +416,77 @@
                   <span class="mono" id="liveTimecode" style="font-size:12px;color:#94A3B8;">00:00 / 00:00</span>
                 </div>
               </div>
-              <div class="row" style="justify-content:flex-end;">
-                <button class="btn btn-violet btn-sm" onclick="switchTab('export')">Colab Export &amp; Render’a Geç →</button>
+
+              <!-- Quick Live Color Grade / Atmosphere / Music Controls -->
+              <div class="ctrl-strip">
+                <div>
+                  <label>Color Grading</label>
+                  <select id="ctrlGrade">
+                    <option value="none">Doğal</option>
+                    <option value="winter-cozy">Sıcak Kış / Noel</option>
+                    <option value="cinematic-warm">Sinematik Sıcak</option>
+                    <option value="teal-orange">Teal &amp; Orange</option>
+                    <option value="moody-dark">Karanlık Moody</option>
+                    <option value="vintage-film">Vintage Film</option>
+                    <option value="pastel-soft">Yumuşak Pastel</option>
+                    <option value="bw-noir">Siyah Beyaz</option>
+                    <option value="vivid">Canlı &amp; Parlak</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Atmosfer</label>
+                  <select id="ctrlAtmo">
+                    <option value="none">Yok (Sade)</option>
+                    <option value="snow">Hafif Kar Yağışı</option>
+                    <option value="bokeh">Sıcak Bokeh</option>
+                    <option value="film-dust">Film Tozu</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Arka Plan Müziği</label>
+                  <select id="ctrlMusic">
+                    <option value="none">Yok</option>
+                    <option value="winter-cozy">Kış / Noel (Oto)</option>
+                    <option value="lofi-chill">Lo-Fi Chill (Oto)</option>
+                    <option value="cinematic-ambient">Sinematik (Oto)</option>
+                    <option value="upbeat-minimal">Dinamik (Oto)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="row" style="justify-content:space-between;">
+                <button class="btn btn-ghost btn-sm" id="btnSaveScenes">💾 Renk/Müzik &amp; Klipleri Kaydet</button>
+                <button class="btn btn-violet btn-sm" onclick="switchTab('export')">Colab Export &amp; Render →</button>
               </div>
             </div>
           </div>
 
-          <!-- Bottom NLE Timeline Dock -->
+          <!-- Real Media Timeline -->
           <div class="card" id="storyboardPanel" style="display:none;">
             <div class="card-h">
               <div>
-                <h2 class="card-title">NLE Timeline &amp; Sahne Düzenleyici</h2>
+                <h2 class="card-title">Kurgu Zaman Çizelgesi (Klipler)</h2>
                 <div class="card-sub" id="storyboardMeta"></div>
               </div>
-              <button class="btn btn-ghost btn-sm" id="btnSaveScenes">💾 Değişiklikleri Kaydet</button>
             </div>
             <div class="tl-track" id="timelineRail"></div>
-            <div class="scenes-grid" id="scenesGrid"></div>
+            <div class="clips-grid" id="scenesGrid"></div>
           </div>
         </section>
 
-        <!-- TAB 3: COLAB EXPORT & RENDER -->
+        <!-- TAB 3: COLAB EXPORT -->
         <section class="tab-panel" id="tab-export">
           <div class="colab-banner">
             <div>
-              <div style="font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#6EE7B7;margin-bottom:4px;">● GOOGLE AI PRO COLAB — HER ZAMAN HAZIR</div>
-              <div style="font-size:20px;font-weight:800;letter-spacing:-0.02em;">Tek Tıkla Google Colab Render (.ipynb)</div>
+              <div style="font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#6EE7B7;margin-bottom:4px;">● GOOGLE AI PRO COLAB — FULL HD RENDER</div>
+              <div style="font-size:20px;font-weight:800;">Tek Tıkla Google Colab’da Render Al</div>
               <div style="font-size:12.5px;color:#CBD5E1;margin-top:4px;">
-                Hazır notebook projenin tam <code>scenes.json</code> planını içerir. Önce hızlı <code>preview.mp4</code> izletir, onaylayınca Full HD <code>final.mp4</code> indirir.
+                1) <strong>Notebook (.ipynb)</strong> + varsa <strong>Asset ZIP</strong> indir → 2) Colab’da açıp <strong>Run all</strong> de. Otomatik kış/ambient müzik, color grading ve Full HD <code>final.mp4</code> hazır olur.
               </div>
             </div>
             <div class="row">
               <button class="btn btn-primary" id="btnExportColab">📓 Colab Notebook İndir (.ipynb)</button>
-              <button class="btn btn-ghost" id="btnExportAssets" style="display:none;">📦 Asset ZIP İndir</button>
+              <button class="btn btn-ghost" id="btnExportAssets" style="display:none;">📦 Asset ZIP İndir (Video/Foto)</button>
               <a class="btn btn-violet" href="https://colab.research.google.com/" target="_blank" rel="noopener">↗ Colab’da Aç</a>
             </div>
           </div>
@@ -608,10 +494,10 @@
           <div class="card">
             <div class="card-h">
               <div class="row">
-                <strong style="font-size:13.5px;">Otomatik CLI Motoru (Opsiyonel):</strong>
+                <strong style="font-size:13px;">Otomatik CLI Motoru (Opsiyonel):</strong>
                 <select id="engineSelect" style="width:auto;padding:6px 10px;font-size:12px;">
-                  <option value="colab">Google Colab CLI (ADC/Oturum)</option>
-                  <option value="local">Yerel Sunucu (Remotion)</option>
+                  <option value="colab">Google Colab CLI</option>
+                  <option value="local">Yerel Sunucu</option>
                 </select>
               </div>
               <div class="row">
@@ -621,16 +507,15 @@
               </div>
             </div>
             <div class="prog-track" id="jobProgressWrap" style="display:none;"><div class="prog-fill" id="jobBar"></div></div>
-
             <div class="render-grid">
               <div style="display:flex;flex-direction:column;gap:10px;">
-                <div class="row" style="justify-content:space-between;"><strong style="font-size:13px;">Aşama 1 · Örnek Video (MP4)</strong><span id="previewSize" class="mono" style="font-size:11px;color:var(--muted);"></span></div>
-                <div class="video-frame" id="previewBox">Colab Notebook veya aktif CLI ile örnek MP4 üret.</div>
+                <div class="row" style="justify-content:space-between;"><strong>Örnek Video (MP4)</strong><span id="previewSize" class="mono" style="font-size:11px;color:var(--muted);"></span></div>
+                <div class="video-frame" id="previewBox">Colab Notebook veya CLI ile örnek MP4 üret.</div>
                 <button class="btn btn-ghost" id="btnRenderPreview">▶ CLI Örnek Render Al</button>
               </div>
               <div style="display:flex;flex-direction:column;gap:10px;">
-                <div class="row" style="justify-content:space-between;"><strong style="font-size:13px;">Aşama 2 · Tam Video Full HD (MP4)</strong><span id="finalSize" class="mono" style="font-size:11px;color:var(--muted);"></span></div>
-                <div class="video-frame" id="finalBox">Örneği onaylayınca tam videoyu render al.</div>
+                <div class="row" style="justify-content:space-between;"><strong>Tam Video Full HD (MP4)</strong><span id="finalSize" class="mono" style="font-size:11px;color:var(--muted);"></span></div>
+                <div class="video-frame" id="finalBox">Örneği onaylayınca tam videoyu indir.</div>
                 <div class="row">
                   <button class="btn btn-primary" id="btnRenderFinal" style="flex:1;">🚀 CLI Tam Render Al</button>
                   <a class="btn btn-ghost" id="btnDownloadFinal" style="display:none;" download>⬇ İndir</a>
@@ -640,71 +525,50 @@
           </div>
 
           <details class="card" style="padding:14px 18px;">
-            <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);">Canlı Render &amp; Colab Konsolu</summary>
-            <div class="term" id="logBox" style="margin-top:10px;">Hazır. Loglar burada akacak...</div>
+            <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);">Canlı Konsol Logları</summary>
+            <div class="term" id="logBox" style="margin-top:10px;">Hazır.</div>
           </details>
         </section>
       </div>
     </main>
   </div>
 
-  <!-- SETTINGS MODAL -->
+  <!-- Settings Modal -->
   <div class="modal-bg" id="settingsModal">
     <div class="modal">
       <h3 style="margin:0;font-size:19px;">Stüdyo Ayarları</h3>
-      <div>
-        <label>Gemini API Key</label>
-        <input type="password" id="setGeminiKey" placeholder="Değiştirmek için yeni key gir..." />
-        <div id="setGeminiStatus" style="font-size:11px;color:var(--muted);margin-top:3px;"></div>
-      </div>
-      <div>
-        <label>Evren LLM API Keys (virgülle ayır)</label>
-        <input type="password" id="setEvrenKeys" placeholder="evren_llm_..., evren_llm_..." />
-        <div id="setEvrenStatus" style="font-size:11px;color:var(--muted);margin-top:3px;"></div>
-      </div>
-      <div>
-        <label>Colab ADC JSON (Opsiyonel — Bulut Otomatik CLI İçin)</label>
-        <textarea id="setColabAdc" placeholder='{"type":"authorized_user", ...}' style="min-height:68px;font-size:11px;font-family:monospace;"></textarea>
-        <div id="setColabAdcStatus" style="font-size:11px;color:var(--muted);margin-top:3px;"></div>
-      </div>
-      <div class="row">
-        <div style="flex:1;"><label>Varsayılan Motor</label><select id="setEngine"><option value="colab">Google Colab</option><option value="local">Yerel Sunucu</option></select></div>
-        <div style="flex:1;"><label>Colab GPU</label><select id="setGpu"><option value="T4">T4 GPU</option><option value="CPU">CPU</option></select></div>
-      </div>
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-        <input type="checkbox" id="setKeepVm" style="width:auto;" /> Render bitince Colab VM’i açık tut
-      </label>
-      <div class="row" style="justify-content:flex-end;">
-        <button class="btn btn-ghost" id="btnCloseSettings">Kapat</button>
-        <button class="btn btn-primary" id="btnSaveSettings">Kaydet</button>
-      </div>
+      <div><label>Gemini API Key</label><input type="password" id="setGeminiKey" placeholder="Değiştirmek için gir..." /><div id="setGeminiStatus" style="font-size:11px;color:var(--muted);margin-top:3px;"></div></div>
+      <div><label>Evren LLM API Keys (virgülle ayır)</label><input type="password" id="setEvrenKeys" placeholder="evren_llm_..., evren_llm_..." /><div id="setEvrenStatus" style="font-size:11px;color:var(--muted);margin-top:3px;"></div></div>
+      <div><label>Colab ADC JSON (Opsiyonel)</label><textarea id="setColabAdc" style="min-height:64px;font-size:11px;font-family:monospace;"></textarea><div id="setColabAdcStatus" style="font-size:11px;color:var(--muted);margin-top:3px;"></div></div>
+      <div class="row" style="justify-content:flex-end;"><button class="btn btn-ghost" id="btnCloseSettings">Kapat</button><button class="btn btn-primary" id="btnSaveSettings">Kaydet</button></div>
     </div>
   </div>
 
   <div class="toast" id="toast"></div>
 
   <script>
-    const state = { templates: [], projects: [], activeId: null, activeProject: null, search: '', job: { running: false } };
+    const state = { templates: [], projects: [], activeId: null, activeProject: null, search: '' };
     let liveIdx = 0;
     let liveTimer = null;
     const $ = (id) => document.getElementById(id);
 
-    function esc(s) {
-      return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-    }
-    function fmtTime(sec) {
-      const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
-      return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-    }
-    function toast(msg) {
-      const el = $('toast'); el.textContent = msg; el.classList.add('show');
-      clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 3400);
-    }
+    const TINT_MAP = {
+      none: ['transparent', 'normal', 0],
+      'winter-cozy': ['linear-gradient(155deg, rgba(255,198,128,0.26), rgba(145,185,224,0.2))', 'soft-light', 0.9],
+      'cinematic-warm': ['linear-gradient(180deg, rgba(255,166,77,0.24), rgba(40,22,10,0.22))', 'soft-light', 0.95],
+      'teal-orange': ['linear-gradient(135deg, rgba(0,168,181,0.3), rgba(255,124,52,0.28))', 'soft-light', 0.9],
+      'moody-dark': ['linear-gradient(180deg, rgba(24,34,48,0.35), rgba(10,10,12,0.45))', 'multiply', 0.65],
+      'vintage-film': ['linear-gradient(180deg, rgba(235,210,165,0.24), rgba(92,68,46,0.18))', 'soft-light', 0.9],
+      'pastel-soft': ['linear-gradient(135deg, rgba(255,210,224,0.24), rgba(196,228,255,0.24))', 'screen', 0.35],
+      'bw-noir': ['transparent', 'normal', 0],
+      vivid: ['linear-gradient(135deg, rgba(255,220,180,0.1), rgba(180,220,255,0.1))', 'overlay', 0.6],
+    };
+
+    function esc(s) { return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+    function fmtTime(sec) { return `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(Math.floor(sec%60)).padStart(2,'0')}`; }
+    function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 3400); }
     async function api(url, opts = {}) {
-      const res = await fetch(url, {
-        ...opts,
-        headers: { ...(opts.body && !(opts.body instanceof File) ? { 'Content-Type': 'application/json' } : {}), ...(opts.headers || {}) },
-      });
+      const res = await fetch(url, { ...opts, headers: { ...(opts.body && !(opts.body instanceof File) ? { 'Content-Type': 'application/json' } : {}), ...(opts.headers || {}) } });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
       return data;
@@ -715,36 +579,30 @@
       document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${name}`));
     }
     document.querySelectorAll('.step-tab').forEach((b) => { b.onclick = () => switchTab(b.dataset.tab); });
-
     document.querySelectorAll('.seg-btn').forEach((btn) => {
       btn.onclick = () => {
         document.querySelectorAll('.seg-btn').forEach((x) => x.classList.toggle('active', x === btn));
-        const m = btn.dataset.refmode;
-        $('refYoutubeBox').style.display = m === 'youtube' ? 'flex' : 'none';
-        $('refLocalBox').style.display = m === 'local' ? 'block' : 'none';
+        $('refYoutubeBox').style.display = btn.dataset.refmode === 'youtube' ? 'flex' : 'none';
+        $('refLocalBox').style.display = btn.dataset.refmode === 'local' ? 'block' : 'none';
       };
     });
+    function appendChip(text) { const ta = $('promptInput'); ta.value = (ta.value.trim() ? ta.value.trim() + ' ' : '') + text; ta.focus(); }
 
-    function appendChip(text) {
-      const ta = $('promptInput');
-      ta.value = (ta.value.trim() ? ta.value.trim() + ' ' : '') + text;
-      ta.focus();
+    function mediaUrlFor(relPath) {
+      if (!relPath || !state.activeId) return '';
+      const fname = relPath.split('/').pop();
+      return `/api/projects/${state.activeId}/media/uploads/${encodeURIComponent(fname)}`;
     }
 
-    function statusInfo(s) {
-      if (s === 'done') return ['Hazır', 'ok'];
-      if (s === 'preview_ready') return ['Örnek Hazır', 'warn'];
-      if (s === 'planned') return ['Planlandı', 'ok'];
-      return ['Taslak', ''];
+    function getClips(sb) {
+      return sb?.clips || sb?.scenes || [];
     }
 
     async function refreshHealth() {
       try {
         const h = await api('/api/health');
-        // Never show red Colab ✕ on cloud hosts because 1-click .ipynb export is always ready!
         $('dotColab').className = 'dot ok';
         $('txtColab').textContent = h.colab?.authenticated ? 'Colab CLI ✓' : 'Colab .ipynb ✓';
-        $('chipColab').title = h.colab?.authenticated ? 'Colab CLI bağlı' : 'Notebook export (.ipynb) hazır — CLI için Ayarlar’dan ADC ekleyebilirsin';
         $('dotGemini').className = 'dot ' + (h.gemini?.configured ? 'ok' : 'err');
         $('txtGemini').textContent = h.gemini?.configured ? 'Gemini ✓' : 'Gemini ✕';
         $('dotEvren').className = 'dot ' + (h.evren?.configured ? 'ok' : 'err');
@@ -754,164 +612,107 @@
       } catch {}
     }
 
-    async function loadTemplates() {
-      const d = await api('/api/templates');
-      state.templates = d.templates || [];
-    }
-
+    async function loadTemplates() { const d = await api('/api/templates'); state.templates = d.templates || []; }
     async function loadProjects() {
-      const d = await api('/api/projects');
-      state.projects = d.projects || [];
-      renderProjectList();
+      const d = await api('/api/projects'); state.projects = d.projects || []; renderProjectList();
       if (!state.activeId && state.projects.length > 0) selectProject(state.projects[0].id);
       else if (state.activeId) {
         const hit = state.projects.find((p) => p.id === state.activeId);
-        if (hit) { state.activeProject = hit; renderWorkspace(); }
-        else { state.activeId = null; state.activeProject = null; renderWorkspace(); }
+        if (hit) { state.activeProject = hit; renderWorkspace(); } else { state.activeId = null; state.activeProject = null; renderWorkspace(); }
       } else renderWorkspace();
     }
 
     function renderProjectList() {
       const list = $('projectList'); list.innerHTML = '';
-      const q = state.search.toLowerCase();
-      const items = state.projects.filter((p) => (p.title || '').toLowerCase().includes(q));
-      if (!items.length) { list.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px;">Henüz proje yok.</div>'; return; }
+      const items = state.projects.filter((p) => (p.title || '').toLowerCase().includes(state.search.toLowerCase()));
+      if (!items.length) { list.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px;">Proje yok.</div>'; return; }
       for (const p of items) {
-        const [lbl, cls] = statusInfo(p.status);
         const div = document.createElement('div');
         div.className = 'proj-item' + (p.id === state.activeId ? ' active' : '');
-        div.innerHTML = `
-          <div class="proj-name">${esc(p.title)}</div>
-          <button class="proj-del" title="Sil">×</button>
-          <div class="proj-sub"><span><i class="dot ${cls}"></i> ${lbl}</span><span>${(p.files || []).length} dosya</span></div>
-        `;
+        div.innerHTML = `<div class="proj-name">${esc(p.title)}</div><button class="proj-del" title="Sil">×</button><div class="proj-sub"><span>${p.status === 'done' ? '✓ Hazır' : 'Taslak'}</span><span>${(p.files || []).length} dosya</span></div>`;
         div.onclick = () => selectProject(p.id);
         div.querySelector('.proj-del').onclick = async (e) => {
-          e.stopPropagation();
-          if (!confirm(`"${p.title}" silinsin mi?`)) return;
+          e.stopPropagation(); if (!confirm(`"${p.title}" silinsin mi?`)) return;
           await api(`/api/projects/${p.id}`, { method: 'DELETE' });
           if (state.activeId === p.id) { state.activeId = null; state.activeProject = null; }
-          toast('Proje silindi'); loadProjects();
+          loadProjects();
         };
         list.appendChild(div);
       }
     }
 
     async function createProject() {
-      const name = prompt('Yeni proje adı:', `Proje ${state.projects.length + 1}`);
-      if (!name) return;
-      const d = await api('/api/projects', { method: 'POST', body: JSON.stringify({ title: name.trim() }) });
-      await loadProjects(); await selectProject(d.project.id); switchTab('studio');
-      toast('Proje oluşturuldu');
+      const name = prompt('Yeni video proje adı:', `Video ${state.projects.length + 1}`); if (!name) return;
+      const d = await api('/api/projects', { method: 'POST', body: JSON.stringify({ title: name.trim(), templateId: 'winter-cozy-9x16' }) });
+      await loadProjects(); await selectProject(d.project.id); switchTab('assets');
     }
 
     async function selectProject(id) {
-      stopLivePlayer();
-      state.activeId = id;
-      const d = await api(`/api/projects/${id}`);
-      state.activeProject = d.project;
-      liveIdx = 0;
+      stopLivePlayer(); state.activeId = id;
+      const d = await api(`/api/projects/${id}`); state.activeProject = d.project; liveIdx = 0;
       renderProjectList(); renderWorkspace();
     }
 
-    function stopLivePlayer() {
-      if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
-      $('btnLivePlay').textContent = '▶ Oynat';
-    }
+    function stopLivePlayer() { if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; } $('btnLivePlay').textContent = '▶ Oynat'; }
 
-    function renderLivePreviewScene(idx) {
+    function renderLiveClip(idx) {
       const sb = state.activeProject?.storyboard;
+      const clips = getClips(sb);
       const stage = $('liveStage');
-      if (!sb || !sb.scenes?.length) {
-        stage.className = 'live-stage espresso';
-        stage.innerHTML = '<div style="margin:auto;text-align:center;opacity:0.7;">Sol taraftan prompt yazıp <strong>AI ile Sahneleri Oluştur</strong> butonuna bas.</div>';
-        $('livePreviewMeta').textContent = '0 kredi · Sahne planı bekleniyor';
+      const ratio = sb?.aspectRatio || '9:16';
+      stage.className = 'video-stage ' + (ratio === '16:9' ? '' : ratio === '1:1' ? 'square' : 'vertical');
+
+      if (!clips.length) {
+        stage.innerHTML = '<div style="padding:24px;text-align:center;color:var(--muted);font-size:13px;">Görsel/video yükle ve <strong>AI ile Kurgula</strong> butonuna bas.</div>';
         $('liveTimecode').textContent = '00:00 / 00:00';
         return;
       }
-      liveIdx = ((idx % sb.scenes.length) + sb.scenes.length) % sb.scenes.length;
-      const s = sb.scenes[liveIdx];
-      const fps = sb.fps || 30;
-      const totalSec = sb.durationInFrames / fps;
-      const curSec = s.fromFrame / fps;
-      const dur = (s.durationInFrames / fps).toFixed(1);
-      const isVert = sb.aspectRatio === '9:16';
 
-      stage.className = `live-stage ${s.stageVariant}${isVert ? ' vertical' : ''}`;
-      $('livePreviewMeta').textContent = `Sahne ${liveIdx + 1}/${sb.scenes.length} · ${s.type} · ${dur}s · ${sb.aspectRatio}`;
-      $('liveTimecode').textContent = `${fmtTime(curSec)} / ${fmtTime(totalSec)}`;
+      liveIdx = ((idx % clips.length) + clips.length) % clips.length;
+      const c = clips[liveIdx];
+      const fps = sb.fps || 30;
+      const dur = (c.durationInFrames / fps).toFixed(1);
+      $('livePreviewMeta').textContent = `Klip ${liveIdx + 1}/${clips.length} · ${c.mediaType || 'media'} · ${dur}s · ${c.motion || 'zoomIn'}`;
+      $('liveTimecode').textContent = `${fmtTime(c.fromFrame / fps)} / ${fmtTime(sb.durationInFrames / fps)}`;
 
       document.querySelectorAll('.tl-clip').forEach((el, i) => el.classList.toggle('selected', i === liveIdx));
-      document.querySelectorAll('.scene-ed').forEach((el, i) => el.classList.toggle('selected', i === liveIdx));
+      document.querySelectorAll('.clip-ed').forEach((el, i) => el.classList.toggle('selected', i === liveIdx));
 
-      let headingHtml = esc(s.heading);
-      if (s.highlightWord) {
-        const re = new RegExp(`(${s.highlightWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'i');
-        headingHtml = headingHtml.replace(re, '<span class="live-hl">$1</span>');
+      const grade = $('ctrlGrade').value || sb?.colorGrade?.preset || 'none';
+      const atmo = $('ctrlAtmo').value || sb?.atmosphere || 'none';
+      const [tintBg, tintBlend, tintOp] = TINT_MAP[grade] || TINT_MAP.none;
+      const url = mediaUrlFor(c.mediaFile);
+
+      let mediaHtml = '';
+      if (c.mediaType === 'video' && url) {
+        mediaHtml = `<video src="${url}" muted autoplay loop playsinline style="transform:scale(1.06);"></video>`;
+      } else if (c.mediaType === 'image' && url) {
+        mediaHtml = `<img src="${url}" style="transform:scale(1.05);" />`;
+      } else {
+        mediaHtml = `<div style="width:100%;height:100%;background:radial-gradient(circle,#2B241E,#0B0D12);"></div>`;
       }
 
-      let bodyHtml = '';
-      if (s.type === 'cards' && s.cards?.length) {
-        bodyHtml = `<div class="live-cards-row" style="grid-template-columns:repeat(${isVert ? 1 : Math.min(3, s.cards.length)}, minmax(0,1fr));">` +
-          s.cards.slice(0, 4).map((c) => `
-            <div class="live-mini-card" style="border-top-color:${c.accentColor || '#D95D39'}">
-              <div style="font-size:9.5px;font-weight:700;color:#D95D39;text-transform:uppercase;">${esc(c.badge || '')}</div>
-              <div style="font-family:'Playfair Display',serif;font-size:14.5px;font-weight:700;margin-top:2px;">${esc(c.title)}</div>
-              <div style="font-size:10.5px;color:#574C43;margin-top:2px;">${esc(c.subtitle || '')}</div>
-            </div>`).join('') + '</div>';
-      } else if (s.type === 'diagram' && s.diagramNodes?.length) {
-        bodyHtml = '<div class="live-flow">' + s.diagramNodes.map((n, i) =>
-          `<div class="live-node" style="border-top-color:${n.color || '#D95D39'}">
-             <div style="font-family:'Playfair Display',serif;font-size:13.5px;font-weight:700;">${esc(n.label)}</div>
-             <div style="font-size:10px;color:#706256;margin-top:2px;">${esc(n.sublabel || '')}</div>
-           </div>` + (i < s.diagramNodes.length - 1 ? '<span class="live-arrow">→</span>' : '')
-        ).join('') + '</div>';
-      } else if (s.type === 'stats' && s.stats?.length) {
-        bodyHtml = `<div class="live-cards-row" style="grid-template-columns:repeat(${isVert ? 1 : Math.min(3, s.stats.length)}, minmax(0,1fr));">` +
-          s.stats.slice(0, 4).map((st) => `
-            <div class="live-mini-card" style="border-top-color:${st.accentColor || '#D95D39'};text-align:center;">
-              <div style="font-family:'Playfair Display',serif;font-size:24px;font-weight:800;color:${st.accentColor || '#D95D39'};">${esc(st.value)}</div>
-              <div style="font-size:12px;font-weight:700;margin-top:2px;">${esc(st.label)}</div>
-              <div style="font-size:10px;color:#574C43;">${esc(st.note || '')}</div>
-            </div>`).join('') + '</div>';
-      } else if (s.type === 'timeline' && s.timelineItems?.length) {
-        bodyHtml = `<div class="live-cards-row" style="grid-template-columns:repeat(${isVert ? 1 : Math.min(4, s.timelineItems.length)}, minmax(0,1fr));">` +
-          s.timelineItems.slice(0, 4).map((it) => `
-            <div class="live-mini-card">
-              <div style="font-size:9.5px;font-weight:700;color:#D95D39;text-transform:uppercase;">${esc(it.step)}</div>
-              <div style="font-family:'Playfair Display',serif;font-size:13.5px;font-weight:700;margin-top:2px;">${esc(it.title)}</div>
-              <div style="font-size:10px;color:#574C43;margin-top:2px;">${esc(it.detail || '')}</div>
-            </div>`).join('') + '</div>';
-      } else if (s.type === 'table' && s.tableColumns?.length && s.tableRows?.length) {
-        bodyHtml = `<table class="live-table"><thead><tr>${s.tableColumns.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>` +
-          s.tableRows.map((r) => `<tr><td><strong>${esc(r.label)}</strong></td>${r.values.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
-      } else if (s.type === 'quote') {
-        bodyHtml = `<div class="live-mini-card" style="padding:18px 22px;text-align:center;">
-          <div style="font-family:'Playfair Display',serif;font-size:19px;font-weight:700;">“${esc(s.quoteText || s.heading)}”</div>
-          ${s.quoteAuthor ? `<div style="margin-top:7px;font-size:10.5px;font-weight:700;color:#D95D39;text-transform:uppercase;">— ${esc(s.quoteAuthor)}</div>` : ''}
-        </div>`;
-      } else if (s.type === 'media' && s.mediaFile) {
-        const fname = s.mediaFile.split('/').pop();
-        const url = `/api/projects/${state.activeProject.id}/media/uploads/${encodeURIComponent(fname)}`;
-        bodyHtml = `<div class="live-mini-card" style="text-align:center;max-width:340px;margin:0 auto;">
-          <img src="${url}" style="max-height:140px;max-width:100%;border-radius:7px;object-fit:contain;" />
-          ${s.mediaCaption ? `<div style="font-size:10.5px;margin-top:5px;">${esc(s.mediaCaption)}</div>` : ''}
-        </div>`;
+      let atmoHtml = '';
+      if (atmo === 'snow') {
+        atmoHtml = Array.from({ length: 24 }, (_, i) => {
+          const left = (i * 37) % 100;
+          const sz = 2.5 + (i % 4) * 1.3;
+          const d = (2.8 + (i % 5) * 0.8).toFixed(1);
+          const del = (-(i * 0.4)).toFixed(1);
+          return `<div class="snow-flake" style="left:${left}%;width:${sz}px;height:${sz}px;animation-duration:${d}s;animation-delay:${del}s;"></div>`;
+        }).join('');
       }
+
+      const showTxt = Boolean(c.overlayText && c.overlayPosition !== 'none');
+      const posCss = c.overlayPosition === 'top' ? 'justify-content:flex-start;' : c.overlayPosition === 'bottom' ? 'justify-content:flex-end;' : 'justify-content:center;';
+      const fontCss = c.overlayStyle === 'editorial-serif' ? "font-family:'Playfair Display',serif;" : '';
 
       stage.innerHTML = `
-        <div style="display:flex;justify-content:space-between;font-size:9.5px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;opacity:0.7;">
-          <span>● ${esc(s.kicker || sb.title)}</span>
-          <span>${String(liveIdx + 1).padStart(2,'0')} / ${String(sb.scenes.length).padStart(2,'0')}</span>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:12px;align-items:${s.type==='typography'?'center':'stretch'};text-align:${s.type==='typography'?'center':'left'};">
-          ${s.type !== 'quote' ? `<div style="font-family:'Playfair Display',serif;font-size:${s.type==='typography'?'30px':'21px'};font-weight:800;line-height:1.15;">${headingHtml}</div>` : ''}
-          ${s.subtitle && s.type !== 'quote' ? `<div style="font-size:12px;opacity:0.84;max-width:580px;">${esc(s.subtitle)}</div>` : ''}
-          ${bodyHtml}
-        </div>
-        <div style="height:4px;border-radius:99px;background:rgba(128,128,128,0.28);overflow:hidden;">
-          <div style="height:100%;width:${((liveIdx+1)/sb.scenes.length)*100}%;background:#D95D39;"></div>
-        </div>
+        <div class="media-layer g-${grade}">${mediaHtml}</div>
+        <div class="grade-tint" style="background:${tintBg};mix-blend-mode:${tintBlend};opacity:${tintOp};"></div>
+        <div class="grade-vignette"></div>
+        <div class="atmo-layer">${atmoHtml}</div>
+        ${showTxt ? `<div class="overlay-wrap" style="${posCss}"><div class="overlay-text" style="${fontCss}font-size:${ratio==='16:9'?'28px':'21px'};">${esc(c.overlayText)}</div>${c.overlaySubtext ? `<div style="color:rgba(255,255,255,0.86);font-size:12px;margin-top:6px;">${esc(c.overlaySubtext)}</div>` : ''}</div>` : ''}
       `;
     }
 
@@ -922,141 +723,112 @@
 
       $('projTitleInput').value = p.title || '';
       $('promptInput').value = p.prompt || '';
-      $('durationInput').value = p.durationSec || 24;
+      $('durationInput').value = p.durationSec || 20;
 
-      // Assets
       const files = p.files || [];
       $('assetCountBadge').textContent = `${files.length} dosya`;
       const grid = $('assetGrid'); grid.innerHTML = '';
       for (const f of files) {
         const tile = document.createElement('div'); tile.className = 'asset-tile';
         const url = `/api/projects/${p.id}/media/uploads/${encodeURIComponent(f.filename)}`;
-        const thumb = f.kind === 'image' ? `<div class="asset-thumb"><img src="${url}" loading="lazy" /></div>` : `<div class="asset-thumb kind-${f.kind}">${f.kind}</div>`;
-        tile.innerHTML = `${thumb}<button class="asset-x" title="Sil">×</button><div class="asset-meta"><div class="asset-name" title="${esc(f.originalName)}">${esc(f.originalName)}</div><div class="asset-sz">${f.sizeMB} MB</div></div>`;
+        const thumb = f.kind === 'image'
+          ? `<div class="asset-thumb"><img src="${url}" loading="lazy" /></div>`
+          : f.kind === 'video'
+            ? `<div class="asset-thumb kind-video"><video src="${url}#t=0.5" muted preload="metadata"></video></div>`
+            : `<div class="asset-thumb kind-${f.kind}">${f.kind}</div>`;
+        tile.innerHTML = `${thumb}<button class="asset-x" title="Sil">×</button><div class="asset-meta"><div class="asset-name" title="${esc(f.originalName)}">${esc(f.originalName)}</div><div class="asset-sz">${f.sizeMB} MB${f.durationSec ? ' · '+f.durationSec.toFixed(1)+'s' : ''}</div></div>`;
         tile.querySelector('.asset-x').onclick = async () => {
           const d = await api(`/api/projects/${p.id}/files/${encodeURIComponent(f.filename)}`, { method: 'DELETE' });
           state.activeProject = d.project; renderWorkspace();
         };
         grid.appendChild(tile);
       }
-      const hasMedia = files.some((f) => f.kind === 'audio' || f.kind === 'video');
-      $('audioPrepareBar').style.display = hasMedia ? 'flex' : 'none';
-      if (p.audioInfo) $('audioInfoText').textContent = `Hazır: ${p.audioInfo.trimmedDurationSec.toFixed(1)}s (${p.audioInfo.silenceCount} boşluk kesildi)`;
 
-      // Export Asset ZIP button
-      const hasAssets = files.some((f) => f.kind === 'image') || Boolean(p.audioInfo);
-      $('btnExportAssets').style.display = hasAssets ? 'inline-flex' : 'none';
-
-      // Reference Video
-      const ref = p.referenceStyle;
-      if (ref) {
-        $('refResultBox').style.display = 'flex';
-        $('activeRefNotice').style.display = 'inline-flex';
-        $('refSourceTitle').textContent = ref.sourceLabel || 'Örnek Video';
-        $('refAnalyzedBy').textContent = `· ${ref.analyzedBy || ''}`;
-        $('refSummary').textContent = ref.summary || '';
-        $('refPacing').textContent = `${ref.pacingSec}s/sahne`;
-        $('refColorMood').textContent = ref.colorMood;
-        $('refRecTpl').textContent = ref.recommendedTemplateId;
-        $('refHook').textContent = ref.hookStyle || '';
-        $('refFilmstrip').innerHTML = (ref.frameUrls || []).slice(0, 6).map((u) => `<img src="${u}" />`).join('');
-        $('refOutline').innerHTML = (ref.structureOutline || []).map((x) => `<li>${esc(x)}</li>`).join('');
-      } else {
-        $('refResultBox').style.display = 'none';
-        $('activeRefNotice').style.display = 'none';
-      }
+      const hasMedia = files.some((f) => ['image', 'video', 'audio'].includes(f.kind));
+      $('btnExportAssets').style.display = hasMedia ? 'inline-flex' : 'none';
 
       // Templates
       const tGrid = $('templateGrid'); tGrid.innerHTML = '';
       for (const t of state.templates) {
-        const el = document.createElement('button');
-        el.type = 'button';
+        const el = document.createElement('button'); el.type = 'button';
         el.className = 'tpl-pill' + (p.templateId === t.id ? ' active' : '');
         el.innerHTML = `<div class="tpl-ratio">${esc(t.badge)}</div><div class="tpl-nm">${esc(t.name)}</div>`;
         el.onclick = async () => {
           const d = await api(`/api/projects/${p.id}`, { method: 'PATCH', body: JSON.stringify({ templateId: t.id }) });
-          state.activeProject = d.project; renderWorkspace(); toast(`Şablon: ${t.name}`);
+          state.activeProject = d.project; renderWorkspace(); toast(`Stil: ${t.name}`);
         };
         tGrid.appendChild(el);
       }
 
-      // Storyboard & NLE Timeline
+      // Reference
+      const ref = p.referenceStyle;
+      if (ref) {
+        $('refResultBox').style.display = 'flex';
+        $('refSummary').textContent = ref.summary || '';
+        $('refPacing').textContent = `${ref.pacingSec}s/klip`;
+        $('refFilmstrip').innerHTML = (ref.frameUrls || []).slice(0, 6).map((u) => `<img src="${u}" />`).join('');
+      } else $('refResultBox').style.display = 'none';
+
       const sb = p.storyboard;
-      const isVert = sb?.aspectRatio === '9:16' || p.templateId === 'shorts-9x16';
-      if (sb && sb.scenes?.length) {
+      const clips = getClips(sb);
+      $('ctrlGrade').value = sb?.colorGrade?.preset || 'winter-cozy';
+      $('ctrlAtmo').value = sb?.atmosphere || 'none';
+      $('ctrlMusic').value = sb?.musicMood || 'none';
+
+      if (clips.length) {
         $('storyboardPanel').style.display = 'flex';
         const fps = sb.fps || 30;
-        const totalSec = (sb.durationInFrames / fps).toFixed(1);
-        const prov = p.lastPlanMeta ? ` · ${p.lastPlanMeta.provider}/${p.lastPlanMeta.model}` : '';
-        $('storyboardMeta').textContent = `${sb.scenes.length} sahne · ${totalSec} sn · ${sb.aspectRatio}${prov}`;
+        $('storyboardMeta').textContent = `${clips.length} klip · ${(sb.durationInFrames/fps).toFixed(1)} sn · ${sb.aspectRatio} · ${sb.colorGrade?.preset || 'none'}`;
 
         const rail = $('timelineRail'); rail.innerHTML = '';
-        sb.scenes.forEach((s, idx) => {
-          const dur = s.durationInFrames / fps;
-          const clip = document.createElement('div');
-          clip.className = `tl-clip ${s.stageVariant}` + (idx === liveIdx ? ' selected' : '');
-          clip.style.flex = String(Math.max(1, dur));
-          clip.innerHTML = `<span style="font-size:10px;font-weight:800;text-transform:uppercase;opacity:0.75;">#${idx+1} · ${s.type}</span><span style="font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.heading)}</span><span class="mono" style="font-size:10px;opacity:0.7;">${dur.toFixed(1)}s</span>`;
-          clip.onclick = () => { stopLivePlayer(); renderLivePreviewScene(idx); };
-          rail.appendChild(clip);
+        clips.forEach((c, idx) => {
+          const url = mediaUrlFor(c.mediaFile);
+          const el = document.createElement('div');
+          el.className = 'tl-clip' + (idx === liveIdx ? ' selected' : '');
+          const inner = c.mediaType === 'image' && url ? `<img src="${url}" />`
+            : c.mediaType === 'video' && url ? `<video src="${url}#t=${c.trimStartSec || 0.2}" muted preload="metadata"></video>`
+            : '';
+          el.innerHTML = `${inner}<div class="tl-clip-lbl"><span>#${idx+1} ${c.mediaType}</span><span>${(c.durationInFrames/fps).toFixed(1)}s</span></div>`;
+          el.onclick = () => { stopLivePlayer(); renderLiveClip(idx); };
+          rail.appendChild(el);
         });
 
         const sGrid = $('scenesGrid'); sGrid.innerHTML = '';
-        sb.scenes.forEach((s, idx) => {
+        clips.forEach((c, idx) => {
           const ed = document.createElement('div');
-          ed.className = 'scene-ed' + (idx === liveIdx ? ' selected' : '');
+          ed.className = 'clip-ed' + (idx === liveIdx ? ' selected' : '');
           ed.innerHTML = `
-            <div class="row" style="justify-content:space-between;">
-              <span class="badge">#${idx+1} · ${s.type}</span>
-              <select data-idx="${idx}" data-field="stageVariant" style="width:auto;padding:3px 7px;font-size:11px;">
-                <option value="cream" ${s.stageVariant==='cream'?'selected':''}>Krem</option>
-                <option value="lilac" ${s.stageVariant==='lilac'?'selected':''}>Lila</option>
-                <option value="espresso" ${s.stageVariant==='espresso'?'selected':''}>Espresso</option>
-              </select>
-            </div>
-            <input type="text" data-idx="${idx}" data-field="heading" value="${esc(s.heading)}" style="font-size:12.5px;font-weight:600;padding:6px 9px;" />
+            <div class="row" style="justify-content:space-between;"><span class="badge">#${idx+1} · ${c.mediaType}</span><span class="mono" style="font-size:10.5px;color:var(--muted);">${(c.durationInFrames/fps).toFixed(1)}s · ${c.motion || ''}</span></div>
+            <input type="text" data-idx="${idx}" data-field="overlayText" value="${esc(c.overlayText || '')}" placeholder="İsteğe bağlı kısa yazı (sade için boş bırak)" style="font-size:12px;padding:6px 8px;" />
           `;
-          ed.onclick = () => { renderLivePreviewScene(idx); };
+          ed.onclick = () => renderLiveClip(idx);
           sGrid.appendChild(ed);
         });
-      } else {
-        $('storyboardPanel').style.display = 'none';
-      }
+      } else $('storyboardPanel').style.display = 'none';
 
-      renderLivePreviewScene(liveIdx);
-
-      // Video Frames
-      const pBox = $('previewBox'), fBox = $('finalBox');
-      pBox.className = 'video-frame' + (isVert ? ' vertical' : '');
-      fBox.className = 'video-frame' + (isVert ? ' vertical' : '');
-      if (p.renders?.preview) { $('previewSize').textContent = `${p.renders.preview.sizeMB} MB`; pBox.innerHTML = `<video controls playsinline src="${p.renders.preview.url}"></video>`; }
-      else { $('previewSize').textContent = ''; pBox.textContent = 'Colab Notebook veya aktif CLI ile örnek MP4 üret.'; }
-      if (p.renders?.final) {
-        $('finalSize').textContent = `${p.renders.final.sizeMB} MB`; fBox.innerHTML = `<video controls playsinline src="${p.renders.final.url}"></video>`;
-        $('btnDownloadFinal').style.display = 'inline-flex'; $('btnDownloadFinal').href = p.renders.final.url;
-        $('btnDownloadFinal').download = `${(p.title||'video').replace(/[^a-zA-Z0-9_-]/g,'_')}.mp4`;
-      } else { $('finalSize').textContent = ''; fBox.textContent = 'Örneği onaylayınca tam videoyu render al.'; $('btnDownloadFinal').style.display = 'none'; }
+      renderLiveClip(liveIdx);
     }
 
-    // Handlers
+    // Live control changes update preview immediately
+    $('ctrlGrade').onchange = () => renderLiveClip(liveIdx);
+    $('ctrlAtmo').onchange = () => renderLiveClip(liveIdx);
+
     $('btnNewProject').onclick = createProject;
     $('searchInput').oninput = (e) => { state.search = e.target.value; renderProjectList(); };
     $('btnSaveMeta').onclick = async () => {
       if (!state.activeId) return;
-      const d = await api(`/api/projects/${state.activeId}`, { method: 'PATCH', body: JSON.stringify({ title: $('projTitleInput').value.trim(), prompt: $('promptInput').value, durationSec: Number($('durationInput').value) || 24 }) });
+      const d = await api(`/api/projects/${state.activeId}`, { method: 'PATCH', body: JSON.stringify({ title: $('projTitleInput').value.trim(), prompt: $('promptInput').value, durationSec: Number($('durationInput').value) || 20 }) });
       state.activeProject = d.project; loadProjects(); toast('Kaydedildi');
     };
 
-    const dz = $('dropzone');
-    dz.onclick = () => $('fileInput').click();
+    const dz = $('dropzone'); dz.onclick = () => $('fileInput').click();
     async function uploadFiles(list) {
       if (!state.activeId || !list?.length) return;
       for (const file of list) {
         const isArc = /\.(rar|zip)$/i.test(file.name);
         toast(isArc ? `Arşiv çıkartılıyor: ${file.name}...` : `Yükleniyor: ${file.name}...`);
         const res = await fetch(`/api/projects/${state.activeId}/upload`, { method: 'POST', headers: { 'X-File-Name': encodeURIComponent(file.name) }, body: file });
-        const d = await res.json();
-        if (!res.ok) throw new Error(d.error || 'Yükleme hatası');
+        const d = await res.json(); if (!res.ok) throw new Error(d.error || 'Yükleme hatası');
         state.activeProject = d.project;
         if (d.archive) toast(`📦 ${d.extractedCount} dosya çıkartıldı!`);
       }
@@ -1069,27 +841,16 @@
 
     $('btnAnalyzeYoutube').onclick = async () => {
       const url = $('refYoutubeUrl').value.trim(); if (!url || !state.activeId) return toast('YouTube linki yapıştır.');
-      const b = $('btnAnalyzeYoutube'); b.disabled = true; b.textContent = '...';
-      try {
-        const d = await api(`/api/projects/${state.activeId}/reference/youtube`, { method: 'POST', body: JSON.stringify({ url }) });
-        state.activeProject = d.project; renderWorkspace(); toast('Örnek video stili çıkarıldı!');
-      } catch (e) { toast(e.message); } finally { b.disabled = false; b.textContent = 'Analiz Et'; }
+      try { const d = await api(`/api/projects/${state.activeId}/reference/youtube`, { method: 'POST', body: JSON.stringify({ url }) }); state.activeProject = d.project; renderWorkspace(); toast('Örnek analiz edildi!'); } catch (e) { toast(e.message); }
     };
-    const rdz = $('refDropzone'); rdz.onclick = () => $('refFileInput').click();
+    $('refDropzone').onclick = () => $('refFileInput').click();
     $('refFileInput').onchange = async (e) => {
       const f = e.target.files[0]; if (!f || !state.activeId) return;
-      toast(`Analiz ediliyor: ${f.name}...`);
       const res = await fetch(`/api/projects/${state.activeId}/reference/upload`, { method: 'POST', headers: { 'X-File-Name': encodeURIComponent(f.name) }, body: f });
       const d = await res.json(); if (!res.ok) return toast(d.error || 'Hata');
-      state.activeProject = d.project; renderWorkspace(); toast('Yerel örnek stili hazır!');
-    };
-    $('btnClearRef').onclick = async () => {
-      if (!state.activeId) return;
-      const d = await api(`/api/projects/${state.activeId}/reference`, { method: 'DELETE' });
       state.activeProject = d.project; renderWorkspace();
     };
-    $('btnTrimOnly').onclick = async () => { await api(`/api/projects/${state.activeId}/prepare-audio`, { method: 'POST', body: JSON.stringify({ transcribe: false }) }); toast('Sessizlik kesimi başladı'); };
-    $('btnTrimTranscribe').onclick = async () => { await api(`/api/projects/${state.activeId}/prepare-audio`, { method: 'POST', body: JSON.stringify({ transcribe: true }) }); toast('Transkript başladı'); };
+    $('btnClearRef').onclick = async () => { const d = await api(`/api/projects/${state.activeId}/reference`, { method: 'DELETE' }); state.activeProject = d.project; renderWorkspace(); };
 
     $('btnFillSample').onclick = () => {
       const t = state.templates.find((x) => x.id === state.activeProject?.templateId) || state.templates[0];
@@ -1099,110 +860,82 @@
     async function runPlan(revisionFeedback = '') {
       if (!state.activeId) return;
       const btn = revisionFeedback ? $('btnRevise') : $('btnPlan');
-      btn.disabled = true; btn.textContent = revisionFeedback ? '...' : 'AI planlıyor...';
+      btn.disabled = true; btn.textContent = '...';
       try {
         const d = await api(`/api/projects/${state.activeId}/plan`, {
           method: 'POST',
-          body: JSON.stringify({ prompt: $('promptInput').value, templateId: state.activeProject.templateId, durationSec: Number($('durationInput').value) || 24, revisionFeedback }),
+          body: JSON.stringify({ prompt: $('promptInput').value, templateId: state.activeProject.templateId, durationSec: Number($('durationInput').value) || 20, revisionFeedback }),
         });
         state.activeProject = d.project; liveIdx = 0; renderWorkspace();
-        toast(d.planMeta?.warning || `✓ ${d.project.storyboard.scenes.length} sahne hazır (${d.planMeta.provider})`);
-      } catch (e) { toast(e.message); }
-      finally { btn.disabled = false; btn.textContent = revisionFeedback ? 'Revize Et' : '✨ AI ile Sahneleri Oluştur'; }
+        toast(d.planMeta?.warning || `✓ Kurgu hazır (${getClips(d.project.storyboard).length} klip)`);
+      } catch (e) { toast(e.message); } finally { btn.disabled = false; btn.textContent = revisionFeedback ? 'Revize Et' : '✨ AI ile Kurgula'; }
     }
     $('btnPlan').onclick = () => runPlan('');
     $('btnRevise').onclick = () => { const fb = $('revisionInput').value.trim(); if (!fb) return toast('Revizyon yaz.'); runPlan(fb); };
 
     $('btnSaveScenes').onclick = async () => {
-      if (!state.activeProject?.storyboard) return;
-      const scenes = state.activeProject.storyboard.scenes.map((s) => ({ ...s }));
+      const sb = state.activeProject?.storyboard; if (!sb) return;
+      const clips = getClips(sb).map((c) => ({ ...c }));
       document.querySelectorAll('#scenesGrid [data-idx]').forEach((el) => {
-        const i = Number(el.dataset.idx); if (scenes[i]) scenes[i][el.dataset.field] = el.value;
+        const i = Number(el.dataset.idx);
+        if (clips[i]) {
+          clips[i][el.dataset.field] = el.value;
+          if (el.dataset.field === 'overlayText') clips[i].overlayPosition = el.value.trim() ? 'bottom' : 'none';
+        }
       });
-      const d = await api(`/api/projects/${state.activeId}/scenes`, { method: 'PUT', body: JSON.stringify({ scenes }) });
-      state.activeProject = d.project; renderWorkspace(); toast('Sahneler güncellendi');
+      const d = await api(`/api/projects/${state.activeId}/edit`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          clips,
+          colorGrade: { ...(sb.colorGrade || {}), preset: $('ctrlGrade').value },
+          atmosphere: $('ctrlAtmo').value,
+          musicMood: $('ctrlMusic').value,
+        }),
+      });
+      state.activeProject = d.project; renderWorkspace(); toast('Kurgu kaydedildi ✓');
     };
 
-    $('btnLivePrev').onclick = () => { stopLivePlayer(); renderLivePreviewScene(liveIdx - 1); };
-    $('btnLiveNext').onclick = () => { stopLivePlayer(); renderLivePreviewScene(liveIdx + 1); };
+    $('btnLivePrev').onclick = () => { stopLivePlayer(); renderLiveClip(liveIdx - 1); };
+    $('btnLiveNext').onclick = () => { stopLivePlayer(); renderLiveClip(liveIdx + 1); };
     $('btnLivePlay').onclick = () => {
-      const sb = state.activeProject?.storyboard;
-      if (!sb?.scenes?.length) return toast('Önce sahne oluştur.');
+      const sb = state.activeProject?.storyboard; const clips = getClips(sb);
+      if (!clips.length) return toast('Önce kurgu oluştur.');
       if (liveTimer) { stopLivePlayer(); return; }
       $('btnLivePlay').textContent = '⏸ Duraklat';
       const step = () => {
-        renderLivePreviewScene(liveIdx);
-        const ms = Math.max(1500, ((sb.scenes[liveIdx]?.durationInFrames || 90) / (sb.fps || 30)) * 1000);
-        liveTimer = setTimeout(() => { liveIdx = (liveIdx + 1) % sb.scenes.length; step(); }, ms);
+        renderLiveClip(liveIdx);
+        const ms = Math.max(1200, ((clips[liveIdx]?.durationInFrames || 90) / (sb.fps || 30)) * 1000);
+        liveTimer = setTimeout(() => { liveIdx = (liveIdx + 1) % clips.length; step(); }, ms);
       };
       step();
     };
 
-    $('btnExportColab').onclick = () => {
-      if (!state.activeProject?.storyboard?.scenes?.length) return toast('Önce sahne planı oluştur.');
-      window.location.href = `/api/projects/${state.activeId}/export-colab`;
-      toast('📓 Colab Render Notebook (.ipynb) indiriliyor!');
-    };
-    $('btnExportAssets').onclick = () => {
-      if (!state.activeId) return;
-      window.location.href = `/api/projects/${state.activeId}/export-assets`;
-      toast('📦 Asset ZIP indiriliyor!');
-    };
-
-    $('btnRenderPreview').onclick = async () => {
-      try { await api(`/api/projects/${state.activeId}/render-preview`, { method: 'POST', body: JSON.stringify({ engine: $('engineSelect').value, previewSeconds: Number($('previewSecInput').value) || 8 }) }); toast('Örnek render başladı'); } catch (e) { toast(e.message); }
-    };
-    $('btnRenderFinal').onclick = async () => {
-      try { await api(`/api/projects/${state.activeId}/render-final`, { method: 'POST', body: JSON.stringify({ engine: $('engineSelect').value }) }); toast('Tam render başladı'); } catch (e) { toast(e.message); }
-    };
+    $('btnExportColab').onclick = () => { if (!getClips(state.activeProject?.storyboard).length) return toast('Önce kurgu oluştur.'); window.location.href = `/api/projects/${state.activeId}/export-colab`; toast('Colab Notebook indiriliyor!'); };
+    $('btnExportAssets').onclick = () => { if (!state.activeId) return; window.location.href = `/api/projects/${state.activeId}/export-assets`; toast('Asset ZIP indiriliyor!'); };
+    $('btnRenderPreview').onclick = async () => { try { await api(`/api/projects/${state.activeId}/render-preview`, { method: 'POST', body: JSON.stringify({ engine: $('engineSelect').value, previewSeconds: Number($('previewSecInput').value) || 8 }) }); toast('Başladı'); } catch (e) { toast(e.message); } };
+    $('btnRenderFinal').onclick = async () => { try { await api(`/api/projects/${state.activeId}/render-final`, { method: 'POST', body: JSON.stringify({ engine: $('engineSelect').value }) }); toast('Başladı'); } catch (e) { toast(e.message); } };
     $('btnStopJob').onclick = async () => { await api('/api/jobs/stop', { method: 'POST' }); toast('Durduruldu'); };
 
     $('btnOpenSettings').onclick = async () => {
       const s = await api('/api/settings');
       $('setGeminiKey').value = ''; $('setGeminiStatus').textContent = s.geminiConfigured ? `Aktif: ${s.geminiMasked}` : 'Eksik';
       $('setEvrenKeys').value = ''; $('setEvrenStatus').textContent = s.evrenConfigured ? `${s.evrenKeyCount} anahtar aktif` : 'Eksik';
-      $('setColabAdc').value = ''; $('setColabAdcStatus').textContent = s.colabAdcConfigured ? 'ADC aktif ✓' : 'Opsiyonel (.ipynb export her zaman çalışır)';
-      $('setEngine').value = s.defaultEngine; $('setGpu').value = s.colabGpu; $('setKeepVm').checked = Boolean(s.keepVmAlive);
+      $('setColabAdc').value = ''; $('setColabAdcStatus').textContent = s.colabAdcConfigured ? 'ADC aktif ✓' : 'Opsiyonel';
       $('settingsModal').classList.add('open');
     };
     $('btnCloseSettings').onclick = () => $('settingsModal').classList.remove('open');
     $('btnSaveSettings').onclick = async () => {
-      const body = { defaultEngine: $('setEngine').value, colabGpu: $('setGpu').value, keepVmAlive: $('setKeepVm').checked };
+      const body = {};
       if ($('setGeminiKey').value.trim()) body.geminiApiKey = $('setGeminiKey').value.trim();
       if ($('setEvrenKeys').value.trim()) body.evrenApiKeys = $('setEvrenKeys').value.trim();
       if ($('setColabAdc').value.trim()) body.colabAdcJson = $('setColabAdc').value.trim();
       await api('/api/settings', { method: 'POST', body: JSON.stringify(body) });
-      $('engineSelect').value = body.defaultEngine; $('settingsModal').classList.remove('open');
-      refreshHealth(); toast('Ayarlar kaydedildi');
+      $('settingsModal').classList.remove('open'); refreshHealth(); toast('Kaydedildi');
     };
-
-    function connectSSE() {
-      const es = new EventSource('/api/events');
-      es.onmessage = (ev) => {
-        try {
-          const msg = JSON.parse(ev.data);
-          if (msg.type === 'log') {
-            const lb = $('logBox'); if (lb.textContent.startsWith('Hazır.')) lb.textContent = '';
-            lb.textContent += (lb.textContent ? '\n' : '') + msg.entry.line; lb.scrollTop = lb.scrollHeight;
-          } else if (msg.type === 'job') {
-            const j = msg.job || {};
-            $('jobMessage').textContent = j.message || 'Hazır';
-            $('jobPct').textContent = `${j.pct || 0}%`;
-            $('jobBar').style.width = `${j.pct || 0}%`;
-            $('jobProgressWrap').style.display = (j.running || j.phase === 'done' || j.phase === 'error') ? 'block' : 'none';
-            $('btnStopJob').style.display = j.running ? 'inline-flex' : 'none';
-          } else if (msg.type === 'project-updated') {
-            if (msg.projectId === state.activeId) selectProject(msg.projectId);
-            loadProjects();
-          }
-        } catch {}
-      };
-    }
 
     (async () => {
       await loadTemplates(); await loadProjects(); await refreshHealth();
-      const s = await api('/api/settings'); $('engineSelect').value = s.defaultEngine || 'colab';
-      connectSSE(); setInterval(refreshHealth, 30000);
+      setInterval(refreshHealth, 30000);
     })();
   </script>
 </body>

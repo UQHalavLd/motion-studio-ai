@@ -2,979 +2,563 @@ import React from 'react';
 import {
   AbsoluteFill,
   Audio,
+  Easing,
   Img,
+  OffthreadVideo,
   Sequence,
+  interpolate,
   staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
 import { z } from 'zod';
-import { Stage } from '../components/Stage';
-import { SfxCue } from '../components/audio/SfxCue';
-import { CardDeck } from '../components/cards/CardDeck';
-import { DataTable } from '../components/cards/DataTable';
-import { SvgDiagram, type DiagramEdge, type DiagramNode } from '../components/svg/SvgDiagram';
-import { KineticText } from '../components/typography/KineticText';
 import { FONT_SANS, FONT_SERIF } from '../lib/fonts';
-import { clampInterpolate, getSpringProgress } from '../lib/motion';
-import { STAGE_THEMES, THEME } from '../lib/theme';
 
-const cardSchema = z.object({
-  id: z.string(),
-  badge: z.string().optional(),
-  title: z.string(),
-  subtitle: z.string().optional(),
-  metric: z.string().optional(),
-  progressValue: z.number().min(0).max(100).optional(),
-  accentColor: z.string().optional(),
-  highlight: z.boolean().optional(),
-});
+export const colorGradePresetSchema = z.enum([
+  'none',
+  'winter-cozy',
+  'cinematic-warm',
+  'teal-orange',
+  'moody-dark',
+  'vintage-film',
+  'pastel-soft',
+  'bw-noir',
+  'vivid',
+]);
 
-const tableRowSchema = z.object({
-  label: z.string(),
-  values: z.array(z.string()),
-});
-
-const diagramNodeSchema = z.object({
-  id: z.string(),
-  x: z.number().optional(),
-  y: z.number().optional(),
-  label: z.string(),
-  sublabel: z.string().optional(),
-  color: z.string().optional(),
-  delay: z.number().optional(),
-});
-
-const diagramEdgeSchema = z.object({
-  id: z.string(),
-  d: z.string().optional(),
-  color: z.string().optional(),
-  startFrame: z.number().optional(),
-  durationFrames: z.number().optional(),
-});
-
-const statItemSchema = z.object({
-  value: z.string(),
-  label: z.string(),
-  note: z.string().optional(),
-  progress: z.number().min(0).max(100).optional(),
-  accentColor: z.string().optional(),
-});
-
-const timelineItemSchema = z.object({
-  step: z.string(),
-  title: z.string(),
-  detail: z.string().optional(),
-});
-
-export const studioSceneSchema = z.object({
+export const editClipSchema = z.object({
   id: z.string(),
   fromFrame: z.number().int().nonnegative(),
   durationInFrames: z.number().int().positive(),
-  stageVariant: z.enum(['cream', 'lilac', 'espresso']),
-  type: z.enum([
-    'typography',
-    'cards',
-    'diagram',
-    'table',
-    'stats',
-    'timeline',
-    'quote',
-    'media',
-  ]),
-  kicker: z.string().default(''),
-  heading: z.string(),
-  highlightWord: z.string().optional(),
-  highlightStyle: z.enum(['underline', 'circle', 'none']).optional(),
-  subtitle: z.string().optional(),
-  cards: z.array(cardSchema).optional(),
-  tableTitle: z.string().optional(),
-  tableColumns: z.array(z.string()).optional(),
-  tableRows: z.array(tableRowSchema).optional(),
-  highlightColumnIndex: z.number().int().nonnegative().optional(),
-  diagramNodes: z.array(diagramNodeSchema).optional(),
-  diagramEdges: z.array(diagramEdgeSchema).optional(),
-  stats: z.array(statItemSchema).optional(),
-  timelineItems: z.array(timelineItemSchema).optional(),
-  quoteText: z.string().optional(),
-  quoteAuthor: z.string().optional(),
+  mediaType: z.enum(['video', 'image', 'title']),
   mediaFile: z.string().optional(),
-  mediaCaption: z.string().optional(),
+  trimStartSec: z.number().nonnegative().optional(),
+  muteClipAudio: z.boolean().default(true),
+  motion: z
+    .enum(['zoomIn', 'zoomOut', 'panLeft', 'panRight', 'static'])
+    .default('zoomIn'),
+  transition: z
+    .enum(['crossfade', 'dipBlack', 'zoomCut', 'slideLeft', 'cut'])
+    .default('crossfade'),
+  overlayText: z.string().optional(),
+  overlaySubtext: z.string().optional(),
+  overlayPosition: z.enum(['none', 'bottom', 'center', 'top']).default('none'),
+  overlayStyle: z
+    .enum(['minimal-sans', 'editorial-serif', 'cinematic-caps', 'subtitle-bar'])
+    .default('minimal-sans'),
 });
 
 export const studioCompositionSchema = z.object({
   projectId: z.string().default('demo'),
-  title: z.string().default('Motion Studio AI'),
-  templateId: z.string().default('editorial-16x9'),
-  aspectRatio: z.enum(['16:9', '9:16']).default('16:9'),
+  title: z.string().default('Motion Studio'),
+  templateId: z.string().default('winter-cozy-9x16'),
+  aspectRatio: z.enum(['16:9', '9:16', '1:1']).default('9:16'),
   fps: z.number().int().positive().default(30),
-  durationInFrames: z.number().int().positive().default(240),
-  audioFile: z.string().optional(),
-  scenes: z.array(studioSceneSchema),
+  durationInFrames: z.number().int().positive().default(300),
+  colorGrade: z
+    .object({
+      preset: colorGradePresetSchema.default('winter-cozy'),
+      vignette: z.number().min(0).max(1).default(0.35),
+      grain: z.number().min(0).max(1).default(0.15),
+    })
+    .default({ preset: 'winter-cozy', vignette: 0.35, grain: 0.15 }),
+  atmosphere: z.enum(['none', 'snow', 'bokeh', 'film-dust']).default('none'),
+  musicMood: z
+    .enum(['none', 'winter-cozy', 'lofi-chill', 'cinematic-ambient', 'upbeat-minimal'])
+    .default('none'),
+  musicFile: z.string().optional(),
+  musicVolume: z.number().min(0).max(1).default(0.38),
+  voiceoverFile: z.string().optional(),
+  clips: z.array(editClipSchema),
 });
 
-export type StudioScene = z.infer<typeof studioSceneSchema>;
+export type ColorGradePreset = z.infer<typeof colorGradePresetSchema>;
+export type EditClip = z.infer<typeof editClipSchema>;
 export type StudioCompositionProps = z.infer<typeof studioCompositionSchema>;
 
 export const defaultStudioCompositionProps: StudioCompositionProps = {
   projectId: 'demo',
-  title: 'Motion Studio AI',
-  templateId: 'editorial-16x9',
-  aspectRatio: '16:9',
+  title: 'Sıcak Kış Hikayesi',
+  templateId: 'winter-cozy-9x16',
+  aspectRatio: '9:16',
   fps: 30,
-  durationInFrames: 240,
-  scenes: [
+  durationInFrames: 180,
+  colorGrade: { preset: 'winter-cozy', vignette: 0.35, grain: 0.15 },
+  atmosphere: 'snow',
+  musicMood: 'winter-cozy',
+  musicVolume: 0.38,
+  clips: [
     {
-      id: 'scene-1',
+      id: 'clip-1',
       fromFrame: 0,
-      durationInFrames: 120,
-      stageVariant: 'espresso',
-      type: 'typography',
-      kicker: 'MOTION STUDIO AI',
-      heading: 'Promptunu Yaz, Dinamik Sahnelere Dönüşsün',
-      highlightWord: 'Dinamik',
-      highlightStyle: 'circle',
-      subtitle: 'Her sahne fikrine özel tipografi, kart, metrik, zaman çizelgesi ve akış diyagramı üretir.',
+      durationInFrames: 90,
+      mediaType: 'title',
+      motion: 'zoomIn',
+      transition: 'crossfade',
+      muteClipAudio: true,
+      overlayText: 'Kışın Sessiz Güzelliği',
+      overlaySubtext: 'Video ve fotoğraflarını yükle, kurguyu AI hazırlasın',
+      overlayPosition: 'center',
+      overlayStyle: 'editorial-serif',
     },
     {
-      id: 'scene-2',
-      fromFrame: 120,
-      durationInFrames: 120,
-      stageVariant: 'cream',
-      type: 'stats',
-      kicker: 'HIZ & ESNEKLİK',
-      heading: 'Üretimde Ölçülebilir Fark',
-      highlightWord: 'Ölçülebilir',
-      highlightStyle: 'underline',
-      stats: [
-        { value: '8', label: 'Dinamik Sahne Tipi', note: 'Kart, tablo, diyagram, metrik, alıntı', progress: 92 },
-        { value: '30 fps', label: 'Full HD Kalite', note: '16:9 ve 9:16 otomatik düzen', progress: 100 },
-        { value: '2 Aşama', label: 'Örnekten Finale', note: 'Anlık önizleme + Colab MP4', progress: 84 },
-      ],
+      id: 'clip-2',
+      fromFrame: 90,
+      durationInFrames: 90,
+      mediaType: 'title',
+      motion: 'zoomOut',
+      transition: 'dipBlack',
+      muteClipAudio: true,
+      overlayText: 'Sinematik Color Grading',
+      overlaySubtext: 'Colab ile Full HD render',
+      overlayPosition: 'bottom',
+      overlayStyle: 'minimal-sans',
     },
   ],
 };
 
-const PALETTE_CYCLE = ['#D95D39', '#4D735E', '#B87D2B', '#6E5B88', '#3B6F8C'];
-
-function buildAutoFlowLayout(
-  rawNodes: Array<{ id: string; label: string; sublabel?: string; color?: string; delay?: number }>,
-  isVertical: boolean,
-): { nodes: DiagramNode[]; edges: DiagramEdge[]; viewBox: string; height: number } {
-  const list = rawNodes.slice(0, 5);
-  const n = list.length;
-
-  if (isVertical) {
-    const viewW = 860;
-    const viewH = Math.max(520, n * 190);
-    const startY = 100;
-    const gapY = n > 1 ? (viewH - 200) / (n - 1) : 0;
-    const nodes: DiagramNode[] = list.map((item, i) => ({
-      id: item.id || `n${i + 1}`,
-      x: viewW / 2 + (n >= 4 ? (i % 2 === 0 ? -95 : 95) : 0),
-      y: startY + i * gapY,
-      label: item.label.slice(0, 22),
-      sublabel: item.sublabel?.slice(0, 26),
-      color: item.color || PALETTE_CYCLE[i % PALETTE_CYCLE.length],
-      delay: item.delay ?? 5 + i * 12,
-    }));
-    const edges: DiagramEdge[] = [];
-    for (let i = 0; i < nodes.length - 1; i++) {
-      const a = nodes[i];
-      const b = nodes[i + 1];
-      const mx = (a.x + b.x) / 2 + (i % 2 === 0 ? 75 : -75);
-      const my = (a.y + b.y) / 2;
-      edges.push({
-        id: `e${i + 1}`,
-        d: `M ${a.x} ${a.y + 48} Q ${mx} ${my} ${b.x} ${b.y - 48}`,
-        color: a.color || THEME.accent.primary,
-        startFrame: (a.delay ?? 6) + 8,
-        durationFrames: 18,
-      });
-    }
-    return { nodes, edges, viewBox: `0 0 ${viewW} ${viewH}`, height: Math.min(820, viewH) };
-  }
-
-  // Horizontal 16:9 layout for 2, 3, 4, or 5 nodes — zero overlap, crisp curved arrows
-  const viewW = 1480;
-  const viewH = n >= 4 ? 460 : 380;
-  const marginX = n === 2 ? 320 : n === 3 ? 210 : n === 4 ? 170 : 140;
-  const spanX = viewW - marginX * 2;
-  const nodes: DiagramNode[] = list.map((item, i) => {
-    const x = n > 1 ? marginX + (spanX * i) / (n - 1) : viewW / 2;
-    const y = n >= 4 ? (i % 2 === 0 ? 150 : 300) : viewH / 2;
-    return {
-      id: item.id || `n${i + 1}`,
-      x: Math.round(x),
-      y: Math.round(y),
-      label: item.label.slice(0, 20),
-      sublabel: item.sublabel?.slice(0, 24),
-      color: item.color || PALETTE_CYCLE[i % PALETTE_CYCLE.length],
-      delay: item.delay ?? 5 + i * 11,
-    };
-  });
-
-  const edges: DiagramEdge[] = [];
-  for (let i = 0; i < nodes.length - 1; i++) {
-    const a = nodes[i];
-    const b = nodes[i + 1];
-    const startX = a.x + 118;
-    const endX = b.x - 118;
-    const mx = (startX + endX) / 2;
-    const curveLift = n >= 4 ? 0 : i % 2 === 0 ? -68 : 68;
-    const my = (a.y + b.y) / 2 + curveLift;
-    edges.push({
-      id: `e${i + 1}`,
-      d: `M ${Math.round(startX)} ${a.y} Q ${Math.round(mx)} ${Math.round(my)} ${Math.round(endX)} ${b.y}`,
-      color: a.color || THEME.accent.primary,
-      startFrame: (a.delay ?? 5) + 7,
-      durationFrames: 18,
-    });
-  }
-
-  return { nodes, edges, viewBox: `0 0 ${viewW} ${viewH}`, height: n >= 4 ? 460 : 410 };
-}
-
-interface StatsViewProps {
-  items: NonNullable<StudioScene['stats']>;
-  isVertical: boolean;
-  onDark: boolean;
-}
-
-const StatsView: React.FC<StatsViewProps> = ({ items, isVertical, onDark }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const shown = items.slice(0, isVertical ? 3 : 4);
-
-  return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: isVertical ? '1fr' : `repeat(${Math.max(1, shown.length)}, minmax(0, 1fr))`,
-        gap: isVertical ? 26 : 34,
-        width: '100%',
-      }}
-    >
-      {shown.map((st, idx) => {
-        const delay = 8 + idx * 8;
-        const enter = getSpringProgress({ frame, fps, delay, preset: 'snappy', clamp: false });
-        const opacity = clampInterpolate(frame - delay, [0, 10], [0, 1]);
-        const y = (1 - enter) * 44;
-        const accent = st.accentColor || PALETTE_CYCLE[idx % PALETTE_CYCLE.length];
-        const barW =
-          st.progress !== undefined
-            ? clampInterpolate(frame - delay, [8, 30], [0, st.progress])
-            : 0;
-
-        return (
-          <React.Fragment key={`${st.label}-${idx}`}>
-            <SfxCue type="pop" from={delay} volume={0.14} />
-            <div
-              style={{
-                borderRadius: THEME.card.radius,
-                backgroundColor: THEME.card.bg,
-                border: `1px solid ${THEME.card.border}`,
-                boxShadow: onDark ? THEME.card.shadowDark : THEME.card.shadowLight,
-                padding: isVertical ? '30px 30px' : '38px 34px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 12,
-                opacity,
-                transform: `translateY(${y}px) scale(${0.95 + enter * 0.05})`,
-                position: 'relative',
-                overflow: 'hidden',
-              }}
-            >
-              <div
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: 5,
-                  backgroundColor: accent,
-                }}
-              />
-              <div
-                style={{
-                  fontFamily: FONT_SERIF,
-                  fontSize: isVertical ? 76 : 72,
-                  fontWeight: 800,
-                  color: accent,
-                  lineHeight: 1.02,
-                  letterSpacing: '-0.03em',
-                }}
-              >
-                {st.value}
-              </div>
-              <div
-                style={{
-                  fontFamily: FONT_SERIF,
-                  fontSize: isVertical ? 30 : 28,
-                  fontWeight: 700,
-                  color: THEME.card.text,
-                  lineHeight: 1.2,
-                }}
-              >
-                {st.label}
-              </div>
-              {st.note && (
-                <div
-                  style={{
-                    fontFamily: FONT_SANS,
-                    fontSize: isVertical ? 20 : 18,
-                    fontWeight: 500,
-                    color: THEME.card.secondary,
-                    lineHeight: 1.4,
-                  }}
-                >
-                  {st.note}
-                </div>
-              )}
-              {st.progress !== undefined && (
-                <div
-                  style={{
-                    marginTop: 8,
-                    width: '100%',
-                    height: 8,
-                    borderRadius: 999,
-                    backgroundColor: 'rgba(43, 35, 29, 0.12)',
-                    overflow: 'hidden',
-                  }}
-                >
-                  <div
-                    style={{
-                      width: `${barW}%`,
-                      height: '100%',
-                      borderRadius: 999,
-                      backgroundColor: accent,
-                    }}
-                  />
-                </div>
-              )}
-            </div>
-          </React.Fragment>
-        );
-      })}
-    </div>
-  );
+const GRADE_CONFIG: Record<
+  ColorGradePreset,
+  { filter: string; tint: string; blend: React.CSSProperties['mixBlendMode']; tintOpacity: number }
+> = {
+  none: {
+    filter: 'none',
+    tint: 'transparent',
+    blend: 'normal',
+    tintOpacity: 0,
+  },
+  'winter-cozy': {
+    filter: 'contrast(1.09) saturate(1.12) brightness(0.98) sepia(0.12)',
+    tint: 'linear-gradient(155deg, rgba(255, 198, 128, 0.24) 0%, rgba(145, 185, 224, 0.18) 100%)',
+    blend: 'soft-light',
+    tintOpacity: 0.9,
+  },
+  'cinematic-warm': {
+    filter: 'contrast(1.14) saturate(1.08) sepia(0.18) brightness(0.96)',
+    tint: 'linear-gradient(180deg, rgba(255, 166, 77, 0.22) 0%, rgba(40, 22, 10, 0.22) 100%)',
+    blend: 'soft-light',
+    tintOpacity: 0.95,
+  },
+  'teal-orange': {
+    filter: 'contrast(1.18) saturate(1.22) brightness(0.96)',
+    tint: 'linear-gradient(135deg, rgba(0, 168, 181, 0.28) 0%, rgba(255, 124, 52, 0.26) 100%)',
+    blend: 'soft-light',
+    tintOpacity: 0.9,
+  },
+  'moody-dark': {
+    filter: 'contrast(1.22) saturate(0.76) brightness(0.84)',
+    tint: 'linear-gradient(180deg, rgba(24, 34, 48, 0.35) 0%, rgba(10, 10, 12, 0.45) 100%)',
+    blend: 'multiply',
+    tintOpacity: 0.65,
+  },
+  'vintage-film': {
+    filter: 'contrast(0.96) saturate(0.84) sepia(0.28) brightness(1.02)',
+    tint: 'linear-gradient(180deg, rgba(235, 210, 165, 0.22) 0%, rgba(92, 68, 46, 0.18) 100%)',
+    blend: 'soft-light',
+    tintOpacity: 0.9,
+  },
+  'pastel-soft': {
+    filter: 'contrast(0.92) saturate(0.92) brightness(1.08)',
+    tint: 'linear-gradient(135deg, rgba(255, 210, 224, 0.22) 0%, rgba(196, 228, 255, 0.22) 100%)',
+    blend: 'screen',
+    tintOpacity: 0.35,
+  },
+  'bw-noir': {
+    filter: 'grayscale(1) contrast(1.28) brightness(0.95)',
+    tint: 'transparent',
+    blend: 'normal',
+    tintOpacity: 0,
+  },
+  vivid: {
+    filter: 'contrast(1.12) saturate(1.36) brightness(1.03)',
+    tint: 'linear-gradient(135deg, rgba(255, 220, 180, 0.08) 0%, rgba(180, 220, 255, 0.08) 100%)',
+    blend: 'overlay',
+    tintOpacity: 0.6,
+  },
 };
 
-interface TimelineViewProps {
-  items: NonNullable<StudioScene['timelineItems']>;
-  isVertical: boolean;
-  onDark: boolean;
-}
+const SNOW_PARTICLES = Array.from({ length: 38 }, (_, i) => {
+  const seed = (i * 9301 + 49297) % 233280;
+  const r1 = seed / 233280;
+  const r2 = ((i * 7919 + 104729) % 233280) / 233280;
+  const r3 = ((i * 3571 + 29173) % 233280) / 233280;
+  return {
+    id: i,
+    xPct: r1 * 100,
+    startYPct: r2 * 100,
+    size: 2.5 + r3 * 5.5,
+    speed: 14 + r2 * 20,
+    sway: 10 + r1 * 18,
+    opacity: 0.32 + r3 * 0.55,
+    phase: r1 * Math.PI * 2,
+  };
+});
 
-const TimelineView: React.FC<TimelineViewProps> = ({ items, isVertical, onDark }) => {
+const BOKEH_ORBS = Array.from({ length: 14 }, (_, i) => {
+  const r1 = ((i * 6131 + 19381) % 1000) / 1000;
+  const r2 = ((i * 4219 + 33197) % 1000) / 1000;
+  const colors = ['#FFE1A8', '#FFD19A', '#FFF2D6', '#F4C98E'];
+  return {
+    id: i,
+    xPct: r1 * 100,
+    yPct: r2 * 100,
+    size: 46 + r1 * 110,
+    color: colors[i % colors.length],
+    opacity: 0.08 + r2 * 0.14,
+    phase: i * 0.9,
+  };
+});
+
+const AtmosphereOverlay: React.FC<{
+  mode: StudioCompositionProps['atmosphere'];
+}> = ({ mode }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const shown = items.slice(0, isVertical ? 4 : 4);
-  const railProgress = clampInterpolate(frame, [6, 38], [0, 100]);
+  const t = frame / fps;
 
-  if (isVertical) {
+  if (mode === 'none') return null;
+
+  if (mode === 'snow') {
     return (
-      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 26, paddingLeft: 46 }}>
-        <div
-          style={{
-            position: 'absolute',
-            left: 15,
-            top: 12,
-            bottom: 12,
-            width: 4,
-            backgroundColor: onDark ? 'rgba(243,239,230,0.18)' : 'rgba(43,35,29,0.15)',
-            borderRadius: 999,
-          }}
-        >
-          <div
-            style={{
-              width: '100%',
-              height: `${railProgress}%`,
-              backgroundColor: THEME.accent.primary,
-              borderRadius: 999,
-            }}
-          />
-        </div>
-        {shown.map((item, idx) => {
-          const delay = 8 + idx * 9;
-          const enter = getSpringProgress({ frame, fps, delay, preset: 'snappy' });
-          const opacity = clampInterpolate(frame - delay, [0, 10], [0, 1]);
+      <AbsoluteFill style={{ pointerEvents: 'none', overflow: 'hidden' }}>
+        {SNOW_PARTICLES.map((p) => {
+          const y = (p.startYPct + t * p.speed) % 112 - 6;
+          const x = p.xPct + Math.sin(t * 0.9 + p.phase) * (p.sway * 0.12);
           return (
-            <React.Fragment key={`${item.step}-${idx}`}>
-              <SfxCue type="pop" from={delay} volume={0.14} />
-              <div
-                style={{
-                  position: 'relative',
-                  borderRadius: THEME.card.radius,
-                  backgroundColor: THEME.card.bg,
-                  border: `1px solid ${THEME.card.border}`,
-                  boxShadow: onDark ? THEME.card.shadowDark : THEME.card.shadowLight,
-                  padding: '22px 26px',
-                  opacity,
-                  transform: `translateX(${(1 - enter) * 32}px)`,
-                }}
-              >
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: -40,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    width: 22,
-                    height: 22,
-                    borderRadius: 999,
-                    backgroundColor: THEME.accent.primary,
-                    border: '4px solid #F3EFE6',
-                  }}
-                />
-                <div style={{ fontSize: 14, fontWeight: 700, color: THEME.accent.primary, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-                  {item.step}
-                </div>
-                <div style={{ fontFamily: FONT_SERIF, fontSize: 28, fontWeight: 700, color: THEME.card.text, marginTop: 4 }}>
-                  {item.title}
-                </div>
-                {item.detail && (
-                  <div style={{ fontSize: 18, color: THEME.card.secondary, marginTop: 6, lineHeight: 1.4 }}>
-                    {item.detail}
-                  </div>
-                )}
-              </div>
-            </React.Fragment>
+            <div
+              key={p.id}
+              style={{
+                position: 'absolute',
+                left: `${x}%`,
+                top: `${y}%`,
+                width: p.size,
+                height: p.size,
+                borderRadius: 999,
+                backgroundColor: '#FFFFFF',
+                opacity: p.opacity,
+                boxShadow: '0 0 8px rgba(255,255,255,0.65)',
+              }}
+            />
           );
         })}
-      </div>
+      </AbsoluteFill>
     );
   }
 
-  return (
-    <div style={{ position: 'relative', width: '100%', paddingTop: 32 }}>
-      <div
-        style={{
-          position: 'relative',
-          height: 6,
-          backgroundColor: onDark ? 'rgba(243,239,230,0.18)' : 'rgba(43,35,29,0.14)',
-          borderRadius: 999,
-          marginBottom: 40,
-        }}
-      >
-        <div
-          style={{
-            height: '100%',
-            width: `${railProgress}%`,
-            backgroundColor: THEME.accent.primary,
-            borderRadius: 999,
-          }}
-        />
-      </div>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${Math.max(1, shown.length)}, minmax(0, 1fr))`,
-          gap: 28,
-        }}
-      >
-        {shown.map((item, idx) => {
-          const delay = 8 + idx * 9;
-          const enter = getSpringProgress({ frame, fps, delay, preset: 'snappy' });
-          const opacity = clampInterpolate(frame - delay, [0, 10], [0, 1]);
+  if (mode === 'bokeh') {
+    return (
+      <AbsoluteFill style={{ pointerEvents: 'none', overflow: 'hidden' }}>
+        {BOKEH_ORBS.map((o) => {
+          const pulse = 0.72 + Math.sin(t * 1.1 + o.phase) * 0.28;
+          const dy = Math.sin(t * 0.4 + o.phase) * 18;
           return (
-            <React.Fragment key={`${item.step}-${idx}`}>
-              <SfxCue type="pop" from={delay} volume={0.14} />
-              <div
-                style={{
-                  position: 'relative',
-                  borderRadius: THEME.card.radius,
-                  backgroundColor: THEME.card.bg,
-                  border: `1px solid ${THEME.card.border}`,
-                  boxShadow: onDark ? THEME.card.shadowDark : THEME.card.shadowLight,
-                  padding: '28px 24px',
-                  opacity,
-                  transform: `translateY(${(1 - enter) * 36}px)`,
-                }}
-              >
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: -54,
-                    left: 24,
-                    width: 24,
-                    height: 24,
-                    borderRadius: 999,
-                    backgroundColor: PALETTE_CYCLE[idx % PALETTE_CYCLE.length],
-                    border: '4px solid #F3EFE6',
-                  }}
-                />
-                <div style={{ fontSize: 13, fontWeight: 700, color: PALETTE_CYCLE[idx % PALETTE_CYCLE.length], letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-                  {item.step}
-                </div>
-                <div style={{ fontFamily: FONT_SERIF, fontSize: 27, fontWeight: 700, color: THEME.card.text, marginTop: 8, lineHeight: 1.2 }}>
-                  {item.title}
-                </div>
-                {item.detail && (
-                  <div style={{ fontSize: 17, color: THEME.card.secondary, marginTop: 10, lineHeight: 1.45 }}>
-                    {item.detail}
-                  </div>
-                )}
-              </div>
-            </React.Fragment>
+            <div
+              key={o.id}
+              style={{
+                position: 'absolute',
+                left: `${o.xPct}%`,
+                top: `${o.yPct}%`,
+                width: o.size,
+                height: o.size,
+                borderRadius: 999,
+                background: `radial-gradient(circle, ${o.color} 0%, transparent 72%)`,
+                opacity: o.opacity * pulse,
+                transform: `translate(-50%, calc(-50% + ${dy}px))`,
+                mixBlendMode: 'screen',
+              }}
+            />
           );
         })}
-      </div>
-    </div>
-  );
-};
+      </AbsoluteFill>
+    );
+  }
 
-interface QuoteViewProps {
-  text: string;
-  author?: string;
-  isVertical: boolean;
-  onDark: boolean;
-}
-
-const QuoteView: React.FC<QuoteViewProps> = ({ text, author, isVertical, onDark }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const enter = getSpringProgress({ frame, fps, delay: 6, preset: 'snappy' });
-  const opacity = clampInterpolate(frame - 6, [0, 12], [0, 1]);
-
+  // film-dust
   return (
-    <>
-      <SfxCue type="pop" from={6} volume={0.14} />
-      <div
-        style={{
-          alignSelf: 'center',
-          width: isVertical ? '100%' : '82%',
-          borderRadius: 22,
-          backgroundColor: THEME.card.bg,
-          border: `1px solid ${THEME.card.border}`,
-          boxShadow: onDark ? THEME.card.shadowDark : THEME.card.shadowLight,
-          padding: isVertical ? '54px 44px' : '58px 72px',
-          position: 'relative',
-          opacity,
-          transform: `translateY(${(1 - enter) * 32}px) scale(${0.96 + enter * 0.04})`,
-        }}
-      >
-        <div
-          style={{
-            position: 'absolute',
-            top: 12,
-            left: 34,
-            fontFamily: FONT_SERIF,
-            fontSize: 132,
-            lineHeight: 1,
-            color: THEME.accent.primary,
-            opacity: 0.28,
-          }}
-        >
-          “
-        </div>
-        <div
-          style={{
-            position: 'relative',
-            fontFamily: FONT_SERIF,
-            fontSize: isVertical ? 46 : 48,
-            fontWeight: 700,
-            lineHeight: 1.28,
-            color: THEME.card.text,
-            textAlign: 'center',
-          }}
-        >
-          {text}
-        </div>
-        {author && (
+    <AbsoluteFill style={{ pointerEvents: 'none', overflow: 'hidden' }}>
+      {SNOW_PARTICLES.slice(0, 12).map((p) => {
+        const flick = ((frame + p.id * 7) % 19) < 2 ? p.opacity * 0.5 : 0;
+        return (
           <div
+            key={p.id}
             style={{
-              marginTop: 28,
-              fontFamily: FONT_SANS,
-              fontSize: isVertical ? 22 : 20,
-              fontWeight: 700,
-              color: THEME.accent.primary,
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-              textAlign: 'center',
-            }}
-          >
-            — {author}
-          </div>
-        )}
-      </div>
-    </>
-  );
-};
-
-interface SceneViewProps {
-  scene: StudioScene;
-  isVertical: boolean;
-  index: number;
-  totalScenes: number;
-  projectTitle: string;
-}
-
-const SceneView: React.FC<SceneViewProps> = ({
-  scene,
-  isVertical,
-  index,
-  totalScenes,
-  projectTitle,
-}) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const palette = STAGE_THEMES[scene.stageVariant];
-
-  const fadeOut = clampInterpolate(
-    frame,
-    [Math.max(0, scene.durationInFrames - 8), scene.durationInFrames],
-    [1, 0],
-  );
-  const fadeIn = clampInterpolate(frame, [0, 7], [0, 1]);
-  const sceneOpacity = Math.min(fadeIn, fadeOut);
-  const kickerOpacity = clampInterpolate(frame, [0, 10], [0, 1]);
-  const subtitleOpacity = clampInterpolate(frame, [10, 22], [0, 1]);
-  const subtitleY = clampInterpolate(frame, [10, 24], [14, 0]);
-  const highlightWords = scene.highlightWord
-    ? scene.highlightWord.split(/\s+/).filter(Boolean)
-    : [];
-
-  const padX = isVertical ? 68 : 96;
-  const padY = isVertical ? 96 : 64;
-  const progressPct = ((index + 1) / Math.max(1, totalScenes)) * 100;
-
-  const autoDiagram =
-    scene.type === 'diagram' && scene.diagramNodes && scene.diagramNodes.length > 0
-      ? buildAutoFlowLayout(scene.diagramNodes, isVertical)
-      : null;
-
-  return (
-    <AbsoluteFill style={{ opacity: sceneOpacity }}>
-      <SfxCue type="whoosh" from={0} volume={0.14} />
-
-      <Stage
-        variant={scene.stageVariant}
-        texture={scene.stageVariant === 'lilac' ? 'dots' : 'paper'}
-        paddingX={padX}
-        paddingY={padY}
-      >
-        {/* Top bar */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 16,
-            marginBottom: isVertical ? 28 : 20,
-            opacity: kickerOpacity,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: THEME.accent.primary }} />
-            <span
-              style={{
-                fontFamily: FONT_SANS,
-                fontSize: isVertical ? 18 : 16,
-                fontWeight: 700,
-                letterSpacing: '0.12em',
-                textTransform: 'uppercase',
-                color: palette.muted,
-              }}
-            >
-              {scene.kicker || projectTitle}
-            </span>
-          </div>
-          <span
-            style={{
-              fontFamily: FONT_SANS,
-              fontSize: isVertical ? 16 : 14,
-              fontWeight: 600,
-              color: palette.muted,
-              letterSpacing: '0.08em',
-            }}
-          >
-            {String(index + 1).padStart(2, '0')} / {String(totalScenes).padStart(2, '0')}
-          </span>
-        </div>
-
-        {/* Main body */}
-        <div
-          style={{
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            alignItems: scene.type === 'typography' ? 'center' : 'stretch',
-            gap: isVertical ? 40 : 34,
-          }}
-        >
-          {scene.type === 'typography' && (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: isVertical ? 34 : 26,
-                maxWidth: isVertical ? 940 : 1460,
-                margin: '0 auto',
-              }}
-            >
-              <KineticText
-                text={scene.heading}
-                mode="slideUp"
-                startFrame={3}
-                staggerFrames={3}
-                fontSize={isVertical ? 84 : 92}
-                fontWeight={800}
-                color={palette.text}
-                highlightWords={highlightWords}
-                highlightColor={THEME.accent.primary}
-                highlightStyle={scene.highlightStyle ?? 'circle'}
-                maxWidth={isVertical ? 920 : 1440}
-                lineHeight={1.12}
-              />
-              {scene.subtitle && (
-                <div
-                  style={{
-                    fontFamily: FONT_SANS,
-                    fontSize: isVertical ? 34 : 30,
-                    fontWeight: 500,
-                    lineHeight: 1.45,
-                    color: palette.secondary,
-                    textAlign: 'center',
-                    maxWidth: isVertical ? 840 : 1120,
-                    opacity: subtitleOpacity,
-                    transform: `translateY(${subtitleY}px)`,
-                  }}
-                >
-                  {scene.subtitle}
-                </div>
-              )}
-            </div>
-          )}
-
-          {scene.type !== 'typography' && scene.type !== 'quote' && (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 12,
-                alignItems: isVertical ? 'center' : 'flex-start',
-              }}
-            >
-              <KineticText
-                text={scene.heading}
-                mode="slideUp"
-                startFrame={2}
-                staggerFrames={2}
-                fontSize={isVertical ? 58 : 56}
-                fontWeight={800}
-                color={palette.text}
-                highlightWords={highlightWords}
-                highlightColor={THEME.accent.primary}
-                highlightStyle={scene.highlightStyle ?? 'underline'}
-                align={isVertical ? 'center' : 'left'}
-                maxWidth={isVertical ? 920 : 1540}
-                lineHeight={1.14}
-              />
-              {scene.subtitle && (
-                <div
-                  style={{
-                    fontFamily: FONT_SANS,
-                    fontSize: isVertical ? 26 : 22,
-                    fontWeight: 500,
-                    color: palette.secondary,
-                    textAlign: isVertical ? 'center' : 'left',
-                    maxWidth: isVertical ? 860 : 1220,
-                    opacity: subtitleOpacity,
-                    transform: `translateY(${subtitleY}px)`,
-                  }}
-                >
-                  {scene.subtitle}
-                </div>
-              )}
-            </div>
-          )}
-
-          {scene.type === 'cards' && scene.cards && scene.cards.length > 0 && (
-            <CardDeck
-              cards={scene.cards.slice(0, 4)}
-              layout={isVertical ? 'stack' : scene.cards.length === 4 ? 'grid' : 'row'}
-              startDelay={10}
-              staggerFrames={7}
-              onDark={palette.isDark}
-              gap={isVertical ? 24 : 38}
-            />
-          )}
-
-          {scene.type === 'table' &&
-            scene.tableColumns &&
-            scene.tableRows &&
-            scene.tableColumns.length > 0 && (
-              <DataTable
-                title={scene.tableTitle}
-                columns={scene.tableColumns}
-                rows={scene.tableRows}
-                highlightColumnIndex={scene.highlightColumnIndex ?? 1}
-                startFrame={10}
-                rowStaggerFrames={7}
-                onDark={palette.isDark}
-              />
-            )}
-
-          {scene.type === 'diagram' && autoDiagram && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <SvgDiagram
-                nodes={autoDiagram.nodes}
-                edges={autoDiagram.edges}
-                viewBox={autoDiagram.viewBox}
-                height={autoDiagram.height}
-              />
-            </div>
-          )}
-
-          {scene.type === 'stats' && scene.stats && scene.stats.length > 0 && (
-            <StatsView items={scene.stats} isVertical={isVertical} onDark={palette.isDark} />
-          )}
-
-          {scene.type === 'timeline' && scene.timelineItems && scene.timelineItems.length > 0 && (
-            <TimelineView items={scene.timelineItems} isVertical={isVertical} onDark={palette.isDark} />
-          )}
-
-          {scene.type === 'quote' && (
-            <QuoteView
-              text={scene.quoteText || scene.heading}
-              author={scene.quoteAuthor || scene.subtitle}
-              isVertical={isVertical}
-              onDark={palette.isDark}
-            />
-          )}
-
-          {scene.type === 'media' && scene.mediaFile && (
-            <MediaCard
-              src={scene.mediaFile}
-              caption={scene.mediaCaption}
-              onDark={palette.isDark}
-              isVertical={isVertical}
-              fps={fps}
-              frame={frame}
-            />
-          )}
-        </div>
-
-        {/* Bottom progress rail */}
-        <div
-          style={{
-            marginTop: isVertical ? 28 : 18,
-            width: '100%',
-            height: 4,
-            borderRadius: 999,
-            backgroundColor: palette.border,
-            overflow: 'hidden',
-          }}
-        >
-          <div
-            style={{
-              height: '100%',
-              width: `${progressPct}%`,
-              backgroundColor: THEME.accent.primary,
-              borderRadius: 999,
+              position: 'absolute',
+              left: `${(p.xPct + frame * 0.3) % 100}%`,
+              top: `${p.startYPct}%`,
+              width: 2,
+              height: p.size * 2.2,
+              backgroundColor: '#F6E8CF',
+              opacity: flick,
             }}
           />
-        </div>
-      </Stage>
+        );
+      })}
     </AbsoluteFill>
   );
 };
 
-interface MediaCardProps {
-  src: string;
-  caption?: string;
-  onDark: boolean;
+const ClipView: React.FC<{
+  clip: EditClip;
+  grade: StudioCompositionProps['colorGrade'];
   isVertical: boolean;
   fps: number;
-  frame: number;
-}
+}> = ({ clip, grade, isVertical, fps }) => {
+  const frame = useCurrentFrame();
+  const dur = Math.max(2, clip.durationInFrames);
+  const progress = Math.min(1, Math.max(0, frame / dur));
+  const eased = Easing.inOut(Easing.sin)(progress);
 
-const MediaCard: React.FC<MediaCardProps> = ({ src, caption, onDark, isVertical, fps, frame }) => {
-  const enter = getSpringProgress({ frame, fps, delay: 8, preset: 'snappy' });
-  const opacity = clampInterpolate(frame - 8, [0, 10], [0, 1]);
-  const scale = 0.94 + enter * 0.06;
-  const resolvedSrc = src.startsWith('http') ? src : staticFile(src);
+  // Transition opacity & slight entrance push
+  const transFrames = Math.min(12, Math.floor(dur / 4));
+  let opacity = 1;
+  let transTranslateX = 0;
+  let transScaleBonus = 0;
+
+  if (clip.transition === 'crossfade') {
+    const fadeIn = interpolate(frame, [0, transFrames], [0, 1], { extrapolateRight: 'clamp' });
+    const fadeOut = interpolate(frame, [dur - transFrames, dur], [1, 0], { extrapolateLeft: 'clamp' });
+    opacity = Math.min(fadeIn, fadeOut);
+  } else if (clip.transition === 'dipBlack') {
+    const fadeIn = interpolate(frame, [0, transFrames + 4], [0, 1], { extrapolateRight: 'clamp' });
+    const fadeOut = interpolate(frame, [dur - transFrames - 4, dur], [1, 0], { extrapolateLeft: 'clamp' });
+    opacity = Math.min(fadeIn, fadeOut);
+  } else if (clip.transition === 'slideLeft') {
+    transTranslateX = interpolate(frame, [0, transFrames], [120, 0], {
+      extrapolateRight: 'clamp',
+      easing: Easing.out(Easing.cubic),
+    });
+    opacity = interpolate(frame, [0, Math.max(4, transFrames - 4)], [0, 1], {
+      extrapolateRight: 'clamp',
+    });
+  } else if (clip.transition === 'zoomCut') {
+    transScaleBonus = interpolate(frame, [0, transFrames], [0.12, 0], {
+      extrapolateRight: 'clamp',
+      easing: Easing.out(Easing.cubic),
+    });
+  }
+
+  // Smooth Ken Burns camera motion
+  let scale = 1.04;
+  let translateX = 0;
+  if (clip.motion === 'zoomIn') {
+    scale = 1.0 + eased * 0.1;
+  } else if (clip.motion === 'zoomOut') {
+    scale = 1.1 - eased * 0.1;
+  } else if (clip.motion === 'panLeft') {
+    scale = 1.08;
+    translateX = interpolate(eased, [0, 1], [28, -28]);
+  } else if (clip.motion === 'panRight') {
+    scale = 1.08;
+    translateX = interpolate(eased, [0, 1], [-28, 28]);
+  }
+
+  const gradeCfg = GRADE_CONFIG[grade.preset] || GRADE_CONFIG.none;
+  const src = clip.mediaFile
+    ? clip.mediaFile.startsWith('http')
+      ? clip.mediaFile
+      : staticFile(clip.mediaFile)
+    : '';
+  const startFromFrames = Math.max(0, Math.round((clip.trimStartSec || 0) * fps));
+
+  // Minimal clean overlay positioning
+  const showOverlay = Boolean(clip.overlayText?.trim()) && clip.overlayPosition !== 'none';
+  const overlayOpacity = interpolate(frame, [6, 18, dur - 14, dur - 2], [0, 1, 1, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const overlayY = interpolate(frame, [6, 20], [18, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.cubic),
+  });
+
+  const justifyPos =
+    clip.overlayPosition === 'top'
+      ? 'flex-start'
+      : clip.overlayPosition === 'bottom'
+        ? 'flex-end'
+        : 'center';
+
+  const textFont =
+    clip.overlayStyle === 'editorial-serif' ? FONT_SERIF : FONT_SANS;
 
   return (
-    <>
-      <SfxCue type="pop" from={8} volume={0.15} />
-      <div
+    <AbsoluteFill style={{ backgroundColor: '#0A0B0D', opacity }}>
+      {/* Media layer */}
+      <AbsoluteFill
         style={{
-          alignSelf: 'center',
-          width: isVertical ? '100%' : '76%',
-          maxHeight: isVertical ? 980 : 610,
-          borderRadius: THEME.card.radius,
-          backgroundColor: THEME.card.bg,
-          border: `1px solid ${THEME.card.border}`,
-          boxShadow: onDark ? THEME.card.shadowDark : THEME.card.shadowLight,
-          padding: 18,
-          boxSizing: 'border-box',
-          opacity,
-          transform: `scale(${scale})`,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 14,
+          overflow: 'hidden',
+          filter: gradeCfg.filter,
+          transform: `translateX(${translateX + transTranslateX}px) scale(${scale + transScaleBonus})`,
         }}
       >
-        <div
+        {clip.mediaType === 'video' && src ? (
+          <OffthreadVideo
+            src={src}
+            startFrom={startFromFrames}
+            muted={clip.muteClipAudio !== false}
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        ) : clip.mediaType === 'image' && src ? (
+          <Img
+            src={src}
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        ) : (
+          <AbsoluteFill
+            style={{
+              background:
+                'radial-gradient(circle at 50% 42%, #2B241E 0%, #12100E 65%, #090807 100%)',
+            }}
+          />
+        )}
+      </AbsoluteFill>
+
+      {/* Color-grading tint wash */}
+      {gradeCfg.tintOpacity > 0 && (
+        <AbsoluteFill
           style={{
-            borderRadius: 10,
-            overflow: 'hidden',
-            backgroundColor: '#2B231D',
-            display: 'flex',
+            background: gradeCfg.tint,
+            mixBlendMode: gradeCfg.blend,
+            opacity: gradeCfg.tintOpacity,
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+
+      {/* Subtle cinematic vignette */}
+      {grade.vignette > 0 && (
+        <AbsoluteFill
+          style={{
+            background: `radial-gradient(ellipse 78% 74% at 50% 50%, transparent 48%, rgba(0,0,0,${Math.min(0.85, grade.vignette * 0.85)}) 100%)`,
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+
+      {/* Minimal legible gradient scrim behind overlay text */}
+      {showOverlay && (
+        <AbsoluteFill
+          style={{
+            justifyContent: justifyPos,
             alignItems: 'center',
-            justifyContent: 'center',
-            maxHeight: isVertical ? 840 : 510,
+            padding: isVertical ? '140px 72px' : '90px 110px',
+            pointerEvents: 'none',
+            background:
+              clip.overlayPosition === 'bottom'
+                ? 'linear-gradient(to top, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.0) 42%)'
+                : clip.overlayPosition === 'top'
+                  ? 'linear-gradient(to bottom, rgba(0,0,0,0.58) 0%, rgba(0,0,0,0.0) 38%)'
+                  : 'rgba(0,0,0,0.18)',
           }}
         >
-          <Img
-            src={resolvedSrc}
-            style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
-          />
-        </div>
-        {caption && (
           <div
             style={{
-              fontFamily: FONT_SANS,
-              fontSize: isVertical ? 22 : 18,
-              fontWeight: 600,
-              color: THEME.card.secondary,
               textAlign: 'center',
+              opacity: overlayOpacity,
+              transform: `translateY(${overlayY}px)`,
+              maxWidth: isVertical ? 900 : 1280,
+              padding: clip.overlayStyle === 'subtitle-bar' ? '14px 28px' : 0,
+              borderRadius: clip.overlayStyle === 'subtitle-bar' ? 12 : 0,
+              backgroundColor:
+                clip.overlayStyle === 'subtitle-bar' ? 'rgba(0,0,0,0.55)' : 'transparent',
             }}
           >
-            {caption}
+            <div
+              style={{
+                fontFamily: textFont,
+                fontSize:
+                  clip.overlayStyle === 'cinematic-caps'
+                    ? isVertical
+                      ? 52
+                      : 58
+                    : clip.overlayStyle === 'subtitle-bar'
+                      ? isVertical
+                        ? 38
+                        : 42
+                      : isVertical
+                        ? 68
+                        : 72,
+                fontWeight: clip.overlayStyle === 'minimal-sans' ? 600 : 700,
+                letterSpacing:
+                  clip.overlayStyle === 'cinematic-caps' ? '0.18em' : '-0.02em',
+                textTransform:
+                  clip.overlayStyle === 'cinematic-caps' ? 'uppercase' : 'none',
+                color: '#FFFFFF',
+                lineHeight: 1.16,
+                textShadow: '0 4px 24px rgba(0,0,0,0.65)',
+              }}
+            >
+              {clip.overlayText}
+            </div>
+            {clip.overlaySubtext && (
+              <div
+                style={{
+                  marginTop: 14,
+                  fontFamily: FONT_SANS,
+                  fontSize: isVertical ? 28 : 26,
+                  fontWeight: 400,
+                  letterSpacing: '0.02em',
+                  color: 'rgba(255,255,255,0.88)',
+                  textShadow: '0 2px 14px rgba(0,0,0,0.65)',
+                }}
+              >
+                {clip.overlaySubtext}
+              </div>
+            )}
           </div>
-        )}
-      </div>
-    </>
+        </AbsoluteFill>
+      )}
+    </AbsoluteFill>
   );
 };
 
 export const StudioComposition: React.FC<StudioCompositionProps> = ({
-  title,
   aspectRatio,
-  audioFile,
-  scenes,
+  fps,
+  durationInFrames,
+  colorGrade,
+  atmosphere,
+  musicFile,
+  musicVolume = 0.38,
+  voiceoverFile,
+  clips,
 }) => {
+  const frame = useCurrentFrame();
   const isVertical = aspectRatio === '9:16';
 
+  // Smooth fade-in and fade-out for background music
+  const fadeLen = Math.min(45, Math.floor(durationInFrames / 5));
+  const bgmVol = interpolate(
+    frame,
+    [0, Math.max(1, fadeLen), Math.max(2, durationInFrames - fadeLen), durationInFrames],
+    [0, musicVolume, musicVolume, 0],
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
+  );
+
   return (
-    <AbsoluteFill style={{ backgroundColor: '#2B231D' }}>
-      {audioFile ? <Audio src={staticFile(audioFile)} /> : null}
-      {scenes.map((scene, idx) => (
-        <Sequence key={scene.id} from={scene.fromFrame} durationInFrames={scene.durationInFrames}>
-          <SceneView
-            scene={scene}
+    <AbsoluteFill style={{ backgroundColor: '#0A0B0D' }}>
+      {musicFile ? (
+        <Audio src={staticFile(musicFile)} volume={() => bgmVol} />
+      ) : null}
+      {voiceoverFile ? <Audio src={staticFile(voiceoverFile)} volume={1} /> : null}
+
+      {clips.map((clip) => (
+        <Sequence
+          key={clip.id}
+          from={clip.fromFrame}
+          durationInFrames={clip.durationInFrames}
+        >
+          <ClipView
+            clip={clip}
+            grade={colorGrade}
             isVertical={isVertical}
-            index={idx}
-            totalScenes={scenes.length}
-            projectTitle={title}
+            fps={fps || 30}
           />
         </Sequence>
       ))}
+
+      <AtmosphereOverlay mode={atmosphere} />
     </AbsoluteFill>
   );
 };

@@ -1,32 +1,26 @@
 import { getEvrenApiKeys, getEvrenBaseUrl, getGeminiApiKey } from './env.mjs';
 import { getTemplateById } from './templates.mjs';
 
-const VALID_STAGES = new Set(['cream', 'lilac', 'espresso']);
-const VALID_TYPES = new Set([
-  'typography',
-  'cards',
-  'diagram',
-  'table',
-  'stats',
-  'timeline',
-  'quote',
-  'media',
+const VALID_GRADES = new Set([
+  'none',
+  'winter-cozy',
+  'cinematic-warm',
+  'teal-orange',
+  'moody-dark',
+  'vintage-film',
+  'pastel-soft',
+  'bw-noir',
+  'vivid',
 ]);
+const VALID_ATMO = new Set(['none', 'snow', 'bokeh', 'film-dust']);
+const VALID_MOODS = new Set(['none', 'winter-cozy', 'lofi-chill', 'cinematic-ambient', 'upbeat-minimal']);
+const VALID_MOTIONS = new Set(['zoomIn', 'zoomOut', 'panLeft', 'panRight', 'static']);
+const VALID_TRANS = new Set(['crossfade', 'dipBlack', 'zoomCut', 'slideLeft', 'cut']);
+const VALID_POS = new Set(['none', 'bottom', 'center', 'top']);
+const VALID_STYLES = new Set(['minimal-sans', 'editorial-serif', 'cinematic-caps', 'subtitle-bar']);
 
-const GEMINI_MODELS = [
-  'gemini-3-flash-preview',
-  'gemini-flash-lite-latest',
-  'gemini-flash-latest',
-];
-
-const EVREN_MODELS = [
-  'qwen3.8-flash-next',
-  'deepseek-v4.1-flash',
-  'auto',
-  'gemma-4-26b-moe',
-];
-
-const ACCENT_CYCLE = ['#D95D39', '#4D735E', '#B87D2B', '#6E5B88', '#3B6F8C'];
+const GEMINI_MODELS = ['gemini-3-flash-preview', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
+const EVREN_MODELS = ['qwen3.8-flash-next', 'deepseek-v4.1-flash', 'auto', 'gemma-4-26b-moe'];
 
 function extractJsonText(raw) {
   const trimmed = String(raw || '').trim();
@@ -38,222 +32,187 @@ function extractJsonText(raw) {
   return trimmed;
 }
 
-function deriveSmartHeading(s, projectTitle, idx) {
-  const candidates = [
-    s?.heading,
-    s?.tableTitle,
-    s?.cards?.[0]?.title,
-    s?.diagramNodes?.[0]?.label,
-    s?.timelineItems?.[0]?.title,
-    s?.stats?.[0]?.label,
-    s?.quoteText ? String(s.quoteText).split(/\s+/).slice(0, 6).join(' ') : '',
-    projectTitle,
-  ];
-  for (const c of candidates) {
-    const t = String(c || '').trim();
-    if (t) return t.slice(0, 120);
-  }
-  return `Bölüm ${idx + 1}`;
+function inferFromPrompt(prompt, template) {
+  const p = String(prompt || '').toLocaleLowerCase('tr-TR');
+  const isWinter = /kış|kis|noel|christmas|kar|snow|yılbaşı|yilbasi|soğuk|sıcak/.test(p);
+  const isSade = /sade|minimal|süslü değil|suslu degil|yazısız|temiz|abartısız/.test(p);
+  const isDark = /karanlık|karanlik|moody|noir|gece/.test(p);
+  const isVintage = /vintage|retro|nostalji|film|eski/.test(p);
+  const isBW = /siyah beyaz|monokrom|black and white/.test(p);
+  const isWarm = /sıcak|sicak|altın|golden|gün batımı|warm/.test(p);
+
+  const grade = isBW
+    ? 'bw-noir'
+    : isWinter
+      ? 'winter-cozy'
+      : isDark
+        ? 'moody-dark'
+        : isVintage
+          ? 'vintage-film'
+          : isWarm
+            ? 'cinematic-warm'
+            : template.defaultGrade || 'winter-cozy';
+
+  const atmosphere = isWinter
+    ? 'snow'
+    : isVintage
+      ? 'film-dust'
+      : template.defaultAtmosphere || 'none';
+
+  const musicMood = isWinter
+    ? 'winter-cozy'
+    : isSade
+      ? 'lofi-chill'
+      : template.defaultMusicMood || 'lofi-chill';
+
+  return { grade, atmosphere, musicMood, isSade };
 }
 
-export function sanitizeStoryboard(raw, {
-  projectId,
-  projectTitle,
-  template,
-  durationSec,
-  audioFile,
-  imageFiles = [],
-}) {
+export function sanitizeEditPlan(
+  raw,
+  {
+    projectId,
+    projectTitle,
+    template,
+    durationSec,
+    uploadedFiles = [],
+    prompt = '',
+    voiceoverFile = undefined,
+  },
+) {
   const fps = template.fps || 30;
   const totalFrames = Math.max(90, Math.round(durationSec * fps));
-  const stageOrder = template.stageOrder || ['espresso', 'cream', 'lilac'];
-  const allowedImages = new Set(imageFiles.map((f) => `project_assets/${f.filename}`));
+  const mediaFiles = uploadedFiles.filter((f) => f.kind === 'video' || f.kind === 'image');
+  const audioFiles = uploadedFiles.filter((f) => f.kind === 'audio');
+  const mediaMap = new Map(mediaFiles.map((f) => [`project_assets/${f.filename}`, f]));
+  const hints = inferFromPrompt(prompt, template);
 
-  let rawScenes = Array.isArray(raw?.scenes) ? raw.scenes : [];
-  if (rawScenes.length === 0) {
-    rawScenes = [
-      {
-        type: 'typography',
-        stageVariant: 'espresso',
-        kicker: projectTitle,
-        heading: projectTitle,
-        subtitle: 'Prompt içeriğine göre oluşturulan sahne planı.',
-      },
-    ];
+  const gradePreset = VALID_GRADES.has(raw?.colorGrade?.preset)
+    ? raw.colorGrade.preset
+    : hints.grade;
+  const vignette = Number.isFinite(Number(raw?.colorGrade?.vignette))
+    ? Math.max(0, Math.min(1, Number(raw.colorGrade.vignette)))
+    : 0.35;
+  const grain = Number.isFinite(Number(raw?.colorGrade?.grain))
+    ? Math.max(0, Math.min(1, Number(raw.colorGrade.grain)))
+    : 0.12;
+
+  const atmosphere = VALID_ATMO.has(raw?.atmosphere) ? raw.atmosphere : hints.atmosphere;
+
+  // Prefer user-uploaded audio if present, otherwise auto-synthesized musicMood
+  let musicFile = raw?.musicFile && uploadedFiles.some((f) => `project_assets/${f.filename}` === raw.musicFile)
+    ? raw.musicFile
+    : audioFiles.length > 0
+      ? `project_assets/${audioFiles[0].filename}`
+      : undefined;
+
+  let musicMood = VALID_MOODS.has(raw?.musicMood) ? raw.musicMood : hints.musicMood;
+  if (!musicFile && musicMood !== 'none') {
+    musicFile = 'project_assets/bgm_auto.m4a';
   }
 
-  const maxScenes = Math.max(2, Math.floor(totalFrames / 75));
-  if (rawScenes.length > maxScenes) {
-    rawScenes = rawScenes.slice(0, maxScenes);
+  let rawClips = Array.isArray(raw?.clips) ? raw.clips : [];
+  if (rawClips.length === 0) {
+    // Build clean clips directly from the user's actual uploaded videos & photos
+    const count = Math.max(
+      mediaFiles.length || 3,
+      Math.min(12, Math.round(durationSec / (template.clipDurationSec || 3.2))),
+    );
+    const motions = ['zoomIn', 'zoomOut', 'panLeft', 'panRight'];
+    rawClips = Array.from({ length: count }, (_, i) => {
+      const f = mediaFiles.length > 0 ? mediaFiles[i % mediaFiles.length] : null;
+      return {
+        durationSec: durationSec / count,
+        mediaType: f ? f.kind : 'title',
+        mediaFile: f ? `project_assets/${f.filename}` : undefined,
+        trimStartSec: f?.kind === 'video' ? 0 : undefined,
+        motion: motions[i % motions.length],
+        transition: i === 0 ? 'crossfade' : 'crossfade',
+        overlayText: !f && i === 0 ? projectTitle : '',
+        overlayPosition: !f && i === 0 ? 'center' : 'none',
+        overlayStyle: 'minimal-sans',
+      };
+    });
   }
 
-  const weights = rawScenes.map((s) => {
-    const d = Number(s?.durationSec);
-    return Number.isFinite(d) && d > 0 ? Math.max(2.5, Math.min(8, d)) : template.sceneDurationSec || 4;
+  const maxClips = Math.max(2, Math.floor(totalFrames / 45));
+  if (rawClips.length > maxClips) rawClips = rawClips.slice(0, maxClips);
+
+  const weights = rawClips.map((c) => {
+    const d = Number(c?.durationSec);
+    return Number.isFinite(d) && d > 0 ? Math.max(1.5, Math.min(10, d)) : template.clipDurationSec || 3.2;
   });
-  const weightSum = weights.reduce((a, b) => a + b, 0) || 1;
+  const wSum = weights.reduce((a, b) => a + b, 0) || 1;
 
   let cursor = 0;
-  const scenes = rawScenes.map((s, idx) => {
-    const isLast = idx === rawScenes.length - 1;
+  const motions = ['zoomIn', 'zoomOut', 'panLeft', 'panRight'];
+  const clips = rawClips.map((c, idx) => {
+    const isLast = idx === rawClips.length - 1;
     const durFrames = isLast
-      ? Math.max(60, totalFrames - cursor)
-      : Math.max(60, Math.round((weights[idx] / weightSum) * totalFrames));
+      ? Math.max(45, totalFrames - cursor)
+      : Math.max(45, Math.round((weights[idx] / wSum) * totalFrames));
 
-    const stageVariant = VALID_STAGES.has(s?.stageVariant)
-      ? s.stageVariant
-      : stageOrder[idx % stageOrder.length];
+    let mediaFile = c?.mediaFile ? String(c.mediaFile).trim() : undefined;
+    let fileMeta = mediaFile ? mediaMap.get(mediaFile) : undefined;
 
-    let type = VALID_TYPES.has(s?.type) ? s.type : 'typography';
-    const heading = deriveSmartHeading(s, projectTitle, idx);
-    const kicker = String(s?.kicker || projectTitle).trim().slice(0, 60);
-    const subtitle = s?.subtitle ? String(s.subtitle).trim().slice(0, 220) : undefined;
-    const highlightWord = s?.highlightWord
-      ? String(s.highlightWord).trim().slice(0, 40)
-      : undefined;
-    const highlightStyle = ['underline', 'circle', 'none'].includes(s?.highlightStyle)
-      ? s.highlightStyle
-      : idx === 0
-        ? 'circle'
-        : 'underline';
-
-    const clean = {
-      id: `scene-${idx + 1}`,
-      fromFrame: cursor,
-      durationInFrames: durFrames,
-      stageVariant,
-      type,
-      kicker,
-      heading,
-      highlightWord,
-      highlightStyle,
-      subtitle,
-    };
-
-    if (type === 'cards') {
-      const rawCards = Array.isArray(s?.cards) ? s.cards : [];
-      clean.cards = rawCards.slice(0, 4).map((c, ci) => ({
-        id: `s${idx + 1}-c${ci + 1}`,
-        badge: String(c?.badge || `0${ci + 1}`).slice(0, 28),
-        title: String(c?.title || `Başlık ${ci + 1}`).slice(0, 48),
-        subtitle: String(c?.subtitle || '').slice(0, 120),
-        metric: c?.metric ? String(c.metric).slice(0, 24) : undefined,
-        progressValue:
-          typeof c?.progressValue === 'number'
-            ? Math.max(0, Math.min(100, Math.round(c.progressValue)))
-            : undefined,
-        accentColor: ACCENT_CYCLE[ci % ACCENT_CYCLE.length],
-        highlight: Boolean(c?.highlight ?? ci === 1),
-      }));
-      if (clean.cards.length === 0) clean.type = 'typography';
-    } else if (type === 'table') {
-      const cols = Array.isArray(s?.tableColumns)
-        ? s.tableColumns.map((x) => String(x).slice(0, 28)).slice(0, 4)
-        : [];
-      const rows = Array.isArray(s?.tableRows)
-        ? s.tableRows.slice(0, 5).map((r) => ({
-            label: String(r?.label || '-').slice(0, 36),
-            values: Array.isArray(r?.values)
-              ? r.values.slice(0, Math.max(1, cols.length - 1)).map((v) => String(v).slice(0, 32))
-              : [],
-          }))
-        : [];
-      if (cols.length >= 2 && rows.length >= 1) {
-        clean.tableTitle = s?.tableTitle ? String(s.tableTitle).slice(0, 60) : undefined;
-        clean.tableColumns = cols;
-        clean.tableRows = rows.map((r) => {
-          const vals = [...r.values];
-          while (vals.length < cols.length - 1) vals.push('—');
-          return { label: r.label, values: vals };
-        });
-        clean.highlightColumnIndex =
-          typeof s?.highlightColumnIndex === 'number'
-            ? Math.min(cols.length - 1, Math.max(1, s.highlightColumnIndex))
-            : 1;
-      } else {
-        clean.type = 'typography';
-      }
-    } else if (type === 'diagram') {
-      const nodes = Array.isArray(s?.diagramNodes) ? s.diagramNodes : [];
-      const validNodes = nodes
-        .filter((n) => n && String(n.label || '').trim())
-        .slice(0, 5)
-        .map((n, ni) => ({
-          id: `s${idx + 1}-n${ni + 1}`,
-          label: String(n.label).trim().slice(0, 22),
-          sublabel: n.sublabel ? String(n.sublabel).trim().slice(0, 26) : undefined,
-          color: n.color || ACCENT_CYCLE[ni % ACCENT_CYCLE.length],
-          delay: 5 + ni * 11,
-        }));
-      if (validNodes.length >= 2) {
-        clean.diagramNodes = validNodes;
-      } else {
-        clean.type = 'typography';
-      }
-    } else if (type === 'stats') {
-      const rawStats = Array.isArray(s?.stats) ? s.stats : [];
-      const validStats = rawStats
-        .filter((st) => st && String(st.value || '').trim() && String(st.label || '').trim())
-        .slice(0, 4)
-        .map((st, si) => ({
-          value: String(st.value).trim().slice(0, 18),
-          label: String(st.label).trim().slice(0, 34),
-          note: st.note ? String(st.note).trim().slice(0, 80) : undefined,
-          progress:
-            typeof st.progress === 'number'
-              ? Math.max(0, Math.min(100, Math.round(st.progress)))
-              : undefined,
-          accentColor: st.accentColor || ACCENT_CYCLE[si % ACCENT_CYCLE.length],
-        }));
-      if (validStats.length >= 1) {
-        clean.stats = validStats;
-      } else {
-        clean.type = 'typography';
-      }
-    } else if (type === 'timeline') {
-      const rawItems = Array.isArray(s?.timelineItems) ? s.timelineItems : [];
-      const validItems = rawItems
-        .filter((it) => it && String(it.title || '').trim())
-        .slice(0, 4)
-        .map((it, ti) => ({
-          step: String(it.step || `ADIM 0${ti + 1}`).trim().slice(0, 20),
-          title: String(it.title).trim().slice(0, 42),
-          detail: it.detail ? String(it.detail).trim().slice(0, 100) : undefined,
-        }));
-      if (validItems.length >= 2) {
-        clean.timelineItems = validItems;
-      } else {
-        clean.type = 'typography';
-      }
-    } else if (type === 'quote') {
-      const qt = String(s?.quoteText || s?.subtitle || s?.heading || '').trim();
-      if (qt) {
-        clean.quoteText = qt.slice(0, 220);
-        clean.quoteAuthor = s?.quoteAuthor ? String(s.quoteAuthor).trim().slice(0, 60) : undefined;
-      } else {
-        clean.type = 'typography';
-      }
-    } else if (type === 'media') {
-      const rawPath = s?.mediaFile ? String(s.mediaFile) : '';
-      const matched =
-        rawPath && allowedImages.has(rawPath)
-          ? rawPath
-          : imageFiles.length > 0
-            ? `project_assets/${imageFiles[idx % imageFiles.length].filename}`
-            : null;
-      if (matched) {
-        clean.mediaFile = matched;
-        clean.mediaCaption = s?.mediaCaption ? String(s.mediaCaption).slice(0, 120) : subtitle;
-      } else {
-        clean.type = 'typography';
+    // Fallback: match by basename or rotate through real uploaded media so we never render empty black screens
+    if (!fileMeta && mediaFile) {
+      const base = mediaFile.split('/').pop();
+      for (const [k, v] of mediaMap.entries()) {
+        if (v.originalName === base || v.filename === base || k.endsWith(`/${base}`)) {
+          mediaFile = k;
+          fileMeta = v;
+          break;
+        }
       }
     }
+    if (!fileMeta && mediaFiles.length > 0 && c?.mediaType !== 'title') {
+      const pick = mediaFiles[idx % mediaFiles.length];
+      mediaFile = `project_assets/${pick.filename}`;
+      fileMeta = pick;
+    }
 
+    const mediaType = fileMeta ? fileMeta.kind : 'title';
+    const maxTrim =
+      fileMeta?.kind === 'video' && fileMeta.durationSec
+        ? Math.max(0, fileMeta.durationSec - durFrames / fps)
+        : 0;
+    const trimStartSec =
+      mediaType === 'video'
+        ? Number(Math.max(0, Math.min(maxTrim, Number(c?.trimStartSec) || 0)).toFixed(2))
+        : undefined;
+
+    const overlayText = c?.overlayText ? String(c.overlayText).trim().slice(0, 70) : undefined;
+    const overlaySubtext = c?.overlaySubtext ? String(c.overlaySubtext).trim().slice(0, 110) : undefined;
+    const overlayPosition =
+      overlayText && VALID_POS.has(c?.overlayPosition)
+        ? c.overlayPosition
+        : overlayText
+          ? idx === 0
+            ? 'center'
+            : 'bottom'
+          : 'none';
+
+    const clip = {
+      id: `clip-${idx + 1}`,
+      fromFrame: cursor,
+      durationInFrames: durFrames,
+      mediaType,
+      ...(mediaFile && fileMeta ? { mediaFile } : {}),
+      ...(trimStartSec !== undefined ? { trimStartSec } : {}),
+      muteClipAudio: c?.muteClipAudio !== false,
+      motion: VALID_MOTIONS.has(c?.motion) ? c.motion : motions[idx % motions.length],
+      transition: VALID_TRANS.has(c?.transition) ? c.transition : 'crossfade',
+      ...(overlayText ? { overlayText } : {}),
+      ...(overlaySubtext ? { overlaySubtext } : {}),
+      overlayPosition,
+      overlayStyle: VALID_STYLES.has(c?.overlayStyle) ? c.overlayStyle : 'minimal-sans',
+    };
     cursor += durFrames;
-    return clean;
+    return clip;
   });
 
-  const finalTotal = scenes.reduce((acc, s) => acc + s.durationInFrames, 0);
+  const finalTotal = clips.reduce((acc, c) => acc + c.durationInFrames, 0);
 
   return {
     projectId,
@@ -262,57 +221,22 @@ export function sanitizeStoryboard(raw, {
     aspectRatio: template.aspectRatio,
     fps,
     durationInFrames: finalTotal,
-    ...(audioFile ? { audioFile } : {}),
-    scenes,
+    colorGrade: {
+      preset: gradePreset,
+      vignette: Number(vignette.toFixed(2)),
+      grain: Number(grain.toFixed(2)),
+    },
+    atmosphere,
+    musicMood,
+    ...(musicFile ? { musicFile } : {}),
+    musicVolume: 0.38,
+    ...(voiceoverFile ? { voiceoverFile } : {}),
+    clips,
   };
 }
 
-function buildOfflineFallback({ prompt, projectTitle, template, durationSec, imageFiles }) {
-  const sentences = String(prompt || projectTitle)
-    .split(/[.!?\n]+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const count = Math.max(3, Math.min(8, Math.round(durationSec / (template.sceneDurationSec || 4))));
-  const stageOrder = template.stageOrder || ['espresso', 'cream', 'lilac'];
-
-  const scenes = [];
-  for (let i = 0; i < count; i++) {
-    const line = sentences[i % Math.max(1, sentences.length)] || projectTitle;
-    const words = line.split(/\s+/);
-    const heading = words.slice(0, 7).join(' ');
-    const highlightWord = words.length > 1 ? words[Math.min(2, words.length - 1)] : words[0];
-
-    const scene = {
-      durationSec: durationSec / count,
-      stageVariant: stageOrder[i % stageOrder.length],
-      type: imageFiles.length > 0 && i === count - 2 ? 'media' : i === 0 ? 'typography' : 'cards',
-      kicker: `${projectTitle} · ${i + 1}`,
-      heading,
-      highlightWord,
-      highlightStyle: i === 0 ? 'circle' : 'underline',
-      subtitle: line,
-    };
-
-    if (scene.type === 'cards') {
-      const chunk = Math.max(1, Math.ceil(words.length / 3));
-      scene.cards = [0, 1, 2].map((ci) => {
-        const part = words.slice(ci * chunk, (ci + 1) * chunk).join(' ') || heading;
-        return {
-          badge: `0${ci + 1}`,
-          title: part.slice(0, 32),
-          subtitle: line.slice(0, 90),
-          highlight: ci === 1,
-        };
-      });
-    } else if (scene.type === 'media' && imageFiles.length > 0) {
-      scene.mediaFile = `project_assets/${imageFiles[0].filename}`;
-      scene.mediaCaption = line;
-    }
-    scenes.push(scene);
-  }
-
-  return { title: projectTitle, scenes };
-}
+// Keep alias for compatibility
+export const sanitizeStoryboard = sanitizeEditPlan;
 
 export async function generateStoryboard({
   projectId,
@@ -322,6 +246,7 @@ export async function generateStoryboard({
   durationSec = 20,
   transcriptText = '',
   textAttachments = [],
+  uploadedFiles = [],
   imageFiles = [],
   audioFile = undefined,
   referenceStyle = null,
@@ -333,157 +258,145 @@ export async function generateStoryboard({
   const evrenKeys = getEvrenApiKeys();
   const evrenBaseUrl = getEvrenBaseUrl();
 
-  const targetSceneCount = Math.max(
-    3,
-    Math.min(18, Math.round(durationSec / (template.sceneDurationSec || 4))),
+  const allFiles = uploadedFiles.length > 0 ? uploadedFiles : imageFiles;
+  const mediaList = allFiles
+    .filter((f) => f.kind === 'video' || f.kind === 'image')
+    .map(
+      (f) =>
+        `- mediaFile="project_assets/${f.filename}" | tür=${f.kind} | orijinal="${f.originalName}"${f.durationSec ? ` | süre=${f.durationSec.toFixed(1)}s` : ''}`,
+    )
+    .join('\n');
+  const audioList = allFiles
+    .filter((f) => f.kind === 'audio')
+    .map((f) => `- "project_assets/${f.filename}" (${f.originalName})`)
+    .join('\n');
+
+  const hints = inferFromPrompt(prompt, template);
+  const targetClips = Math.max(
+    Math.min(12, Math.max(allFiles.filter((f) => f.kind === 'video' || f.kind === 'image').length, 4)),
+    Math.round(durationSec / (template.clipDurationSec || 3.2)),
   );
 
   if (!apiKey && evrenKeys.length === 0) {
-    const raw = buildOfflineFallback({
-      prompt,
-      projectTitle,
-      template,
-      durationSec,
-      imageFiles,
-    });
     return {
-      storyboard: sanitizeStoryboard(raw, {
+      storyboard: sanitizeEditPlan({}, {
         projectId,
         projectTitle,
         template,
         durationSec,
-        audioFile,
-        imageFiles,
+        uploadedFiles: allFiles,
+        prompt,
+        voiceoverFile: audioFile,
       }),
       provider: 'offline-fallback',
-      model: 'template-engine',
-      warning: 'Gemini ve Evren LLM API anahtarı bulunamadı; prompt metninden şablon üretildi.',
+      model: 'montage-builder',
+      warning: 'API anahtarı bulunamadı; yüklenen medya ile otomatik montaj oluşturuldu.',
     };
   }
 
-  const imageListDesc =
-    imageFiles.length > 0
-      ? imageFiles.map((f) => `- project_assets/${f.filename} (original: ${f.originalName})`).join('\n')
-      : 'Yok';
-
   const contextDocs = textAttachments
-    .map((t) => `--- ${t.originalName} ---\n${t.content.slice(0, 3500)}`)
+    .map((t) => `--- ${t.originalName} ---\n${t.content.slice(0, 2500)}`)
     .join('\n\n');
 
-  const revisionBlock =
-    previousPlan && revisionFeedback
-      ? `\nÖNCEKİ PLAN:\n${JSON.stringify(previousPlan.scenes.map((s) => ({
-          id: s.id,
-          type: s.type,
-          stageVariant: s.stageVariant,
-          heading: s.heading,
-          subtitle: s.subtitle,
-        })), null, 2)}\n\nKULLANICI REVİZYON TALEBİ:\n${revisionFeedback}\nLütfen önceki planı bu revizyon talebine göre güncelle!\n`
-      : '';
-
-  const referenceBlock = referenceStyle
-    ? `\nREFERANS ÖRNEK VİDEO STİL ŞABLONU (BU VİDEOYA BENZER KURGULA):\n- Kaynak: ${referenceStyle.sourceLabel}\n- Özet: ${referenceStyle.summary}\n- Ortalama sahne hızı: ${referenceStyle.pacingSec} sn\n- Açılış kancası: ${referenceStyle.hookStyle}\n- Görsel stil: ${referenceStyle.visualStyle}\n- Zemin ağırlığı: ${referenceStyle.colorMood}\n- Örnek yapı akışı: ${(referenceStyle.structureOutline || []).join(' | ')}\n- Kurgu talimatları: ${referenceStyle.promptDirectives}\n`
+  const refBlock = referenceStyle
+    ? `\nÖRNEK REFERANS VİDEO STİLİ:\n- Özet: ${referenceStyle.summary}\n- Tempo: ${referenceStyle.pacingSec} sn/klip\n- Kurgu yönlendirmesi: ${referenceStyle.promptDirectives}\n`
     : '';
 
-  const systemPrompt = `Sen ödüllü bir Türkçe Motion Graphics yönetmenisin.
-Kullanıcının promptunu ve varsa dosya/transkript/referans bilgisini, HER ZAMAN konuya özel ve zengin JSON storyboard'a dönüştür. ASLA alakasız sabit kalıp metin ("Dosya & Prompt", "Colab MP4" vb.) yazma!
+  const revBlock =
+    previousPlan?.clips && revisionFeedback
+      ? `\nÖNCEKİ KURGU:\n${JSON.stringify({ colorGrade: previousPlan.colorGrade, atmosphere: previousPlan.atmosphere, musicMood: previousPlan.musicMood, clips: previousPlan.clips.map((c) => ({ mediaFile: c.mediaFile, durationSec: Number((c.durationInFrames / 30).toFixed(1)), motion: c.motion, transition: c.transition, overlayText: c.overlayText })) })}\nREVİZYON İSTEĞİ:\n${revisionFeedback}\n`
+      : '';
 
-GÖRSEL KİMLİK KURALLARI:
-- Zeminler sadece "cream" (#F3EFE6), "lilac" (#D8D0E5) veya "espresso" (#2B231D) olabilir. Arka arkaya gelen sahnelerde zemin rengini mutlaka değiştir.
-- Tempo: Her sahne 3-5 saniye arası (hedef toplam süre: ${durationSec} saniye, yaklaşık ${targetSceneCount} sahne).
-- Format: ${template.name} (${template.aspectRatio}).
-- Tüm metinler doğal, çarpıcı, hatasız Türkçe olsun.
-- HER sahnede "heading" alanı ZORUNLU ve kısa/vurucu (3-7 kelime) olsun. "highlightWord" başlığın içinde geçen TEK bir kritik kelime olsun.
-
-SAHNE TİPLERİ (Çeşitlilik oluştur — promptun içeriğine en uygun olanları seç!):
-1. "typography": büyük başlık + kısa alt açıklama
-2. "cards": 2-4 kart -> cards: [{ badge, title, subtitle, metric?, highlight? }]
-3. "diagram": 2-5 adımlı otomatik hizalanan akış diyagramı -> diagramNodes: [{ label, sublabel }] (KONUYLA İLGİLİ gerçek adımlar yaz!)
-4. "table": karşılaştırma tablosu -> tableTitle, tableColumns: [2-3 başlık], tableRows: [{ label, values: [...] }], highlightColumnIndex: 1
-5. "stats": büyük sayı/metrik kartları -> stats: [{ value, label, note?, progress? (0-100) }]
-6. "timeline": aşamalı zaman çizelgesi -> timelineItems: [{ step, title, detail }] (3-4 adım)
-7. "quote": çarpıcı alıntı / ana mesaj kartı -> quoteText, quoteAuthor?
-8. "media": yüklenmiş görsel varsa -> mediaFile="project_assets/<filename>", mediaCaption
+  const systemPrompt = `Sen profesyonel bir sinematik video kurgu yönetmenisin (CapCut / DaVinci Resolve / Premiere uzmanı).
+Görevin: kullanıcının YÜKLEDİĞİ gerçek video ve fotoğrafları bir araya getirerek renk tonlamalı (color graded), geçişli, müzikli ve temiz bir MONTaj kurgusu (JSON) oluşturmaktır.
+ÖNEMLİ:
+- ASLA slayt, diyagram, tablo, istatistik kartı veya süslü sunum yapma!
+- Kullanıcı "sade", "yazısız", "süslü değil" derse overlayText alanlarını BOŞ ("") veya sadece ilk klipte 2-4 kelimelik zarif bir başlık olarak bırak!
+- Yüklenen TÜM video ve fotoğrafları adil ve akıcı şekilde kullan. Video sürelerini aşmayacak trimStartSec seç.
+- Color grading preset seçenekleri: "none", "winter-cozy", "cinematic-warm", "teal-orange", "moody-dark", "vintage-film", "pastel-soft", "bw-noir", "vivid".
+- atmosphere seçenekleri: "none", "snow", "bokeh", "film-dust".
+- musicMood seçenekleri: "none", "winter-cozy", "lofi-chill", "cinematic-ambient", "upbeat-minimal". (Kullanıcı noel/kış müziği isterse "winter-cozy" seç!)
+- motion seçenekleri: "zoomIn", "zoomOut", "panLeft", "panRight", "static".
+- transition seçenekleri: "crossfade", "dipBlack", "zoomCut", "slideLeft", "cut".
+- overlayPosition: "none", "bottom", "center", "top".
+- overlayStyle: "minimal-sans", "editorial-serif", "cinematic-caps", "subtitle-bar".
 
 SADECE GEÇERLİ JSON DÖNDÜR:
 {
-  "title": "Proje Başlığı",
-  "scenes": [
+  "title": "Kısa Başlık",
+  "colorGrade": { "preset": "${hints.grade}", "vignette": 0.35, "grain": 0.12 },
+  "atmosphere": "${hints.atmosphere}",
+  "musicMood": "${hints.musicMood}",
+  "clips": [
     {
-      "durationSec": 4,
-      "stageVariant": "espresso",
-      "type": "typography",
-      "kicker": "KISA ETİKET",
-      "heading": "Çarpıcı Başlık",
-      "highlightWord": "Çarpıcı",
-      "highlightStyle": "circle",
-      "subtitle": "Kısa açıklama"
+      "durationSec": 3.0,
+      "mediaType": "video",
+      "mediaFile": "project_assets/dosya.mp4",
+      "trimStartSec": 0,
+      "muteClipAudio": true,
+      "motion": "zoomIn",
+      "transition": "crossfade",
+      "overlayText": "",
+      "overlayPosition": "none",
+      "overlayStyle": "minimal-sans"
     }
   ]
 }`;
 
-  const userPrompt = `PROJE BAŞLIĞI: ${projectTitle}
-ŞABLON: ${template.name} (${template.aspectRatio})
-HEDEF SÜRE: ${durationSec} saniye
+  const userPrompt = `PROJE: ${projectTitle}
+FORMAT: ${template.aspectRatio}
+HEDEF SÜRE: ${durationSec} sn (yaklaşık ${targetClips} klip)
 
-KULLANICI PROMPTU:
-${prompt || 'Yüklenen içeriği kullanarak etkileyici bir motion graphics video oluştur.'}
+KULLANICI İSTEĞİ:
+${prompt || 'Yüklenen video ve fotoğraflardan sade, sinematik, akıcı bir kurgu oluştur.'}
 
-YÜKLENEN GÖRSELLER:
-${imageListDesc}
+YÜKLENEN VİDEO VE FOTOĞRAFLAR:
+${mediaList || '(Henüz medya yüklenmedi — zarif başlık klipleri oluştur)'}
 
-${transcriptText ? `SES TRANSKRİPTİ:\n${transcriptText.slice(0, 6000)}\n` : ''}
-${contextDocs ? `YÜKLENEN METİN DOSYALARI:\n${contextDocs}\n` : ''}
-${referenceBlock}
-${revisionBlock}`;
+YÜKLENEN MÜZİK/SES DOSYALARI:
+${audioList || '(Yok — musicMood ile otomatik arka plan müziği üretilecek)'}
+
+${transcriptText ? `TRANSKRİPT:\n${transcriptText.slice(0, 3000)}\n` : ''}
+${contextDocs ? `METİN NOTLARI:\n${contextDocs}\n` : ''}
+${refBlock}
+${revBlock}`;
 
   let lastError = null;
   let geminiError = null;
 
-  // 1) Priority 1: Gemini
   if (apiKey) {
     for (const model of GEMINI_MODELS) {
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: AbortSignal.timeout(25000),
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-            generationConfig: {
-              temperature: 0.72,
-              responseMimeType: 'application/json',
-            },
-          }),
-        });
-
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: AbortSignal.timeout(25000),
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+              generationConfig: { temperature: 0.65, responseMimeType: 'application/json' },
+            }),
+          },
+        );
         if (!res.ok) {
-          const errText = await res.text();
-          lastError = new Error(`Gemini ${model} (${res.status}): ${errText.slice(0, 240)}`);
+          lastError = new Error(`Gemini ${model} (${res.status})`);
           continue;
         }
-
         const data = await res.json();
-        const text =
-          data?.candidates?.[0]?.content?.parts
-            ?.map((p) => p.text || '')
-            .join('') || '';
-        if (!text) {
-          lastError = new Error(`Gemini ${model} boş yanıt döndürdü.`);
-          continue;
-        }
-
-        const parsed = JSON.parse(extractJsonText(text));
+        const txt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+        if (!txt) continue;
+        const parsed = JSON.parse(extractJsonText(txt));
         return {
-          storyboard: sanitizeStoryboard(parsed, {
+          storyboard: sanitizeEditPlan(parsed, {
             projectId,
             projectTitle,
             template,
             durationSec,
-            audioFile,
-            imageFiles,
+            uploadedFiles: allFiles,
+            prompt,
+            voiceoverFile: audioFile,
           }),
           provider: 'gemini',
           model,
@@ -496,52 +409,39 @@ ${revisionBlock}`;
     geminiError = lastError;
   }
 
-  // 2) Priority 2: Evren LLM Fallback (Key 1 -> Key 2)
   for (let ki = 0; ki < evrenKeys.length; ki++) {
-    const evrenKey = evrenKeys[ki];
     for (const model of EVREN_MODELS) {
       try {
-        const url = `${evrenBaseUrl}/chat/completions`;
-        const res = await fetch(url, {
+        const res = await fetch(`${evrenBaseUrl}/chat/completions`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${evrenKey}`,
-          },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${evrenKeys[ki]}` },
           signal: AbortSignal.timeout(30000),
           body: JSON.stringify({
             model,
-            temperature: 0.72,
+            temperature: 0.65,
             messages: [
               { role: 'system', content: systemPrompt },
               { role: 'user', content: userPrompt },
             ],
           }),
         });
-
         if (!res.ok) {
-          const errText = await res.text();
-          lastError = new Error(`Evren key#${ki + 1} ${model} (${res.status}): ${errText.slice(0, 240)}`);
           if (res.status === 401 || res.status === 403) break;
           continue;
         }
-
         const data = await res.json();
-        const text = data?.choices?.[0]?.message?.content || '';
-        if (!text) {
-          lastError = new Error(`Evren key#${ki + 1} ${model} boş yanıt döndürdü.`);
-          continue;
-        }
-
-        const parsed = JSON.parse(extractJsonText(text));
+        const txt = data?.choices?.[0]?.message?.content || '';
+        if (!txt) continue;
+        const parsed = JSON.parse(extractJsonText(txt));
         return {
-          storyboard: sanitizeStoryboard(parsed, {
+          storyboard: sanitizeEditPlan(parsed, {
             projectId,
             projectTitle,
             template,
             durationSec,
-            audioFile,
-            imageFiles,
+            uploadedFiles: allFiles,
+            prompt,
+            voiceoverFile: audioFile,
           }),
           provider: 'evren',
           model,
@@ -553,25 +453,18 @@ ${revisionBlock}`;
     }
   }
 
-  // 3) Priority 3: Offline fallback derived strictly from user prompt
-  const fallbackRaw = buildOfflineFallback({
-    prompt,
-    projectTitle,
-    template,
-    durationSec,
-    imageFiles,
-  });
   return {
-    storyboard: sanitizeStoryboard(fallbackRaw, {
+    storyboard: sanitizeEditPlan({}, {
       projectId,
       projectTitle,
       template,
       durationSec,
-      audioFile,
-      imageFiles,
+      uploadedFiles: allFiles,
+      prompt,
+      voiceoverFile: audioFile,
     }),
     provider: 'offline-fallback',
-    model: 'template-engine',
-    warning: `AI çağrıları başarısız oldu (${lastError?.message || 'bilinmeyen hata'}); prompt metninden şablon üretildi.`,
+    model: 'montage-builder',
+    warning: `AI çağrıları başarısız oldu (${lastError?.message || 'bilinmeyen hata'}); yüklenen medya ile otomatik montaj oluşturuldu.`,
   };
 }

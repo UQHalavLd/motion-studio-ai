@@ -26,11 +26,12 @@ out_zip.parent.mkdir(parents=True, exist_ok=True)
 if out_zip.exists():
     out_zip.unlink()
 
+allowed = {'.png', '.jpg', '.jpeg', '.webp', '.mp4', '.mov', '.webm', '.mkv', '.mp3', '.m4a', '.wav', '.aac', '.ogg'}
 count = 0
-with zipfile.ZipFile(out_zip, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=5) as zf:
+with zipfile.ZipFile(out_zip, 'w', compression=zipfile.ZIP_STORED) as zf:
     if uploads.is_dir():
         for f in uploads.rglob('*'):
-            if f.is_file() and f.suffix.lower() in ('.png', '.jpg', '.jpeg', '.webp'):
+            if f.is_file() and f.suffix.lower() in allowed:
                 zf.write(f, 'project_assets/' + f.name)
                 count += 1
     if audio.is_dir():
@@ -58,28 +59,31 @@ export function buildColabNotebook({
 }) {
   const fps = storyboard.fps || 30;
   const totalFrames = storyboard.durationInFrames || 240;
+  const totalSec = (totalFrames / fps).toFixed(1);
+  const clipCount = (storyboard.clips || []).length;
   const previewEndFrame = Math.min(
     Math.max(30, totalFrames - 1),
     Math.max(60, Math.round(previewSeconds * fps) - 1),
   );
-  const scenesJsonStr = JSON.stringify(storyboard, null, 2);
-  const hasAudio = Boolean(storyboard.audioFile);
-  const hasImages = (project.files || []).some((f) => f.kind === 'image');
+  const planJsonStr = JSON.stringify(storyboard, null, 2);
+  const hasUserMedia = (project.files || []).some((f) => ['image', 'video', 'audio'].includes(f.kind));
+  const needsAutoMusic = storyboard.musicFile === 'project_assets/bgm_auto.m4a' && storyboard.musicMood && storyboard.musicMood !== 'none';
 
-  const mdHeader = `# 🎬 Motion Studio AI — Google Colab Render: ${project.title}
+  const mdHeader = `# 🎬 Motion Studio — Google Colab Render: ${project.title}
 
-Bu notebook, **Motion Studio AI** projenin tam sahne planını (\`scenes.json\`) içerir.
-1. Üst menüden **Runtime → Run all** (veya sırayla hücreleri) çalıştır.
-2. Önce hızlı **örnek video (\`preview.mp4\`)** oluşturulup Colab içinde oynatılır.
-3. Beğendiğinde **4. hücre** Full HD **tam videoyu (\`final.mp4\`)** render edip bilgisayarına indirir.
+- **Format:** \`${storyboard.aspectRatio}\` · **Süre:** \`${totalSec} sn\` · **Klip:** \`${clipCount}\`
+- **Color Grading:** \`${storyboard.colorGrade?.preset || 'none'}\` · **Atmosfer:** \`${storyboard.atmosphere || 'none'}\` · **Müzik:** \`${storyboard.musicMood || 'none'}\`
 
-- **Format:** \`${storyboard.aspectRatio}\` · **FPS:** \`${fps}\` · **Sahne:** \`${storyboard.scenes.length}\` · **Süre:** \`${(totalFrames / fps).toFixed(1)} sn\``;
+Sırayla hücreleri çalıştır (**Runtime → Run all**):
+1. Kurulum (Node 22 + FFmpeg + Remotion)
+2. Kurgu planı (\`edit.json\`), yüklediğin tüm video/fotoğraflar (\`assets.zip\`) ve varsa otomatik kış/ambient müzik üretimi
+3. Önce hızlı **örnek video (\`preview.mp4\`)** render & Colab içi oynatma
+4. Tam kalite **Full HD \`final.mp4\`** render & otomatik indirme`;
 
-  const cell1Setup = `# @title 1. Kurulum (Node 22 + Remotion + Chromium Kütüphaneleri)
-import os, subprocess, shutil
+  const cell1Setup = `# @title 1. Kurulum (Node 22 + FFmpeg + Remotion)
+import subprocess, shutil
 from pathlib import Path
 
-print("GPU Durumu:")
 subprocess.run(["bash", "-lc", "nvidia-smi || echo 'CPU modunda devam ediliyor'"])
 
 if shutil.which("node") is None:
@@ -88,7 +92,7 @@ if shutil.which("node") is None:
 subprocess.run(["bash", "-lc",
     "DEBIAN_FRONTEND=noninteractive apt-get update -qq && "
     "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "
-    "libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 "
+    "ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 "
     "libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 "
     "libgbm1 libpango-1.0-0 libcairo2 && "
     "(DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libasound2t64 || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libasound2)"
@@ -105,8 +109,8 @@ if not (STUDIO / "node_modules" / "remotion").exists():
 
 print("\\n✅ Kurulum tamamlandı!")`;
 
-  const cell2Data = `# @title 2. Proje Sahne Planını (scenes.json) ve Opsiyonel Assetleri Yükle
-import json, zipfile
+  const cell2Data = `# @title 2. Kurgu Planı, Video/Fotoğraflar (assets.zip) & Otomatik Müzik
+import json, subprocess, zipfile
 from pathlib import Path
 
 STUDIO = Path("/content/studio")
@@ -115,15 +119,13 @@ ASSETS_DIR = STUDIO / "public"
 PROPS_DIR.mkdir(parents=True, exist_ok=True)
 (ASSETS_DIR / "project_assets").mkdir(parents=True, exist_ok=True)
 
-SCENES_PAYLOAD = json.loads(r'''${scenesJsonStr.replace(/'''/g, "\\'\\'\\'")}''')
-(PROPS_DIR / "scenes.json").write_text(json.dumps(SCENES_PAYLOAD, ensure_ascii=False, indent=2), encoding="utf-8")
-print(f"✅ scenes.json yazıldı: {len(SCENES_PAYLOAD['scenes'])} sahne, {SCENES_PAYLOAD['durationInFrames']} kare")
+EDIT_PLAN = json.loads(r'''${planJsonStr.replace(/'''/g, "\\'\\'\\'")}''')
+(PROPS_DIR / "scenes.json").write_text(json.dumps(EDIT_PLAN, ensure_ascii=False, indent=2), encoding="utf-8")
+print(f"✅ Kurgu planı yazıldı: {len(EDIT_PLAN['clips'])} klip, {EDIT_PLAN['durationInFrames']} kare")
 
-# Projede görsel veya kırpılmış ses varsa indirdiğin assets.zip dosyasını yükle:
-UPLOAD_ASSETS = ${hasAudio || hasImages ? 'True' : 'False'}
-if UPLOAD_ASSETS:
+if ${hasUserMedia ? 'True' : 'False'}:
     from google.colab import files
-    print("Lütfen Motion Studio AI'dan indirdiğin 'assets.zip' dosyasını seç (yoksa iptal et):")
+    print("Lütfen Motion Studio'dan indirdiğin 'assets.zip' dosyasını seç:")
     uploaded = files.upload()
     for name, content in uploaded.items():
         if name.endswith(".zip"):
@@ -131,7 +133,17 @@ if UPLOAD_ASSETS:
             tmp.write_bytes(content)
             with zipfile.ZipFile(tmp, "r") as zf:
                 zf.extractall(ASSETS_DIR)
-            print(f"✅ {name} çıkartıldı -> {ASSETS_DIR}")`;
+            print(f"✅ {name} çıkartıldı -> {ASSETS_DIR}")
+
+if ${needsAutoMusic ? 'True' : 'False'}:
+    bgm_out = ASSETS_DIR / "project_assets" / "bgm_auto.m4a"
+    subprocess.run([
+        "python3", str(STUDIO / "scripts" / "generate_music.py"),
+        "--mood", "${storyboard.musicMood || 'winter-cozy'}",
+        "--duration", "${totalSec}",
+        "--out", str(bgm_out),
+    ], check=True)
+    print(f"🎵 Otomatik müzik hazır: {bgm_out}")`;
 
   const cell3Preview = `# @title 3. Hızlı Örnek Render (preview.mp4) & Colab İçi Önizleme
 import subprocess, base64
@@ -147,7 +159,7 @@ cmd = [
     "npx", "remotion", "render", "src/index.ts", "StudioComposition", str(OUT),
     "--props=props/scenes.json",
     "--frames=0-${previewEndFrame}",
-    "--scale=0.667",
+    "--scale=0.6",
     "--concurrency=2",
     "--log=info",
 ]
@@ -156,7 +168,7 @@ subprocess.run(cmd, cwd=str(STUDIO), check=True)
 print(f"\\n✅ Örnek render hazır: {OUT} ({OUT.stat().st_size / (1024*1024):.2f} MB)")
 
 b64 = base64.b64encode(OUT.read_bytes()).decode("ascii")
-display(HTML(f'<video controls width="720" src="data:video/mp4;base64,{b64}"></video>'))`;
+display(HTML(f'<video controls width="520" src="data:video/mp4;base64,{b64}"></video>'))`;
 
   const cell4Final = `# @title 4. Tam Video Full HD Render (final.mp4) & Otomatik İndir
 import subprocess
@@ -183,15 +195,8 @@ files.download(str(OUT))`;
     nbformat: 4,
     nbformat_minor: 5,
     metadata: {
-      colab: {
-        name: `${project.title} — Motion Studio AI`,
-        provenance: [],
-        gpuType: 'T4',
-      },
-      kernelspec: {
-        name: 'python3',
-        display_name: 'Python 3',
-      },
+      colab: { name: `${project.title} — Motion Studio`, provenance: [], gpuType: 'T4' },
+      kernelspec: { name: 'python3', display_name: 'Python 3' },
       accelerator: 'GPU',
     },
     cells: [

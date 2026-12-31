@@ -326,7 +326,7 @@ const server = http.createServer(async (req, res) => {
       const colab = getCachedColabStatus(force);
       sendJson(res, 200, {
         ok: true,
-        uiVersion: '3.0-dark-nle',
+        uiVersion: '4.0-video-editor',
         node: process.version,
         ffmpeg: isFfmpegAvailable(),
         gemini: { configured: Boolean(geminiKey), masked: maskSecret(geminiKey) },
@@ -751,6 +751,7 @@ const server = http.createServer(async (req, res) => {
           durationSec,
           transcriptText: project.transcriptText || '',
           textAttachments,
+          uploadedFiles: project.files || [],
           imageFiles,
           audioFile,
           referenceStyle: project.referenceStyle || null,
@@ -771,29 +772,38 @@ const server = http.createServer(async (req, res) => {
           generatedAt: new Date().toISOString(),
         };
         const saved = saveProject(project);
+        const clipCount = (result.storyboard.clips || result.storyboard.scenes || []).length;
         addLog(
-          `Senaryo hazır: ${result.storyboard.scenes.length} sahne (${result.provider}/${result.model})`,
+          `Kurgu hazır: ${clipCount} klip (${result.provider}/${result.model})`,
           id,
         );
         sendJson(res, 200, { project: saved, planMeta: result });
         return;
       }
 
-      // UPDATE SCENES manually
-      if (method === 'PUT' && rest === 'scenes') {
+      // UPDATE CLIPS / COLOR GRADE / ATMOSPHERE / MUSIC manually
+      if (method === 'PUT' && (rest === 'scenes' || rest === 'edit')) {
         const body = await readJsonBody(req);
         const template = getTemplateById(project.templateId);
-        const rawScenes = Array.isArray(body.scenes) ? body.scenes : [];
+        const current = project.storyboard || {};
+        const rawClips = Array.isArray(body.clips)
+          ? body.clips
+          : Array.isArray(body.scenes)
+            ? body.scenes
+            : current.clips || [];
         const totalDur = Math.max(
-          8,
-          rawScenes.reduce((acc, s) => acc + (Number(s.durationInFrames) || 120) / 30, 0),
+          5,
+          rawClips.reduce((acc, c) => acc + (Number(c.durationInFrames) || 90) / (template.fps || 30), 0),
         );
         const sanitized = sanitizeStoryboard(
           {
             title: project.title,
-            scenes: rawScenes.map((s) => ({
-              ...s,
-              durationSec: (Number(s.durationInFrames) || 120) / (template.fps || 30),
+            colorGrade: body.colorGrade || current.colorGrade,
+            atmosphere: body.atmosphere ?? current.atmosphere,
+            musicMood: body.musicMood ?? current.musicMood,
+            clips: rawClips.map((c) => ({
+              ...c,
+              durationSec: (Number(c.durationInFrames) || 90) / (template.fps || 30),
             })),
           },
           {
@@ -801,8 +811,9 @@ const server = http.createServer(async (req, res) => {
             projectTitle: project.title,
             template,
             durationSec: totalDur,
-            audioFile: project.audioInfo?.trimmedAudioFile,
-            imageFiles: (project.files || []).filter((f) => f.kind === 'image'),
+            uploadedFiles: project.files || [],
+            prompt: project.prompt || '',
+            voiceoverFile: project.audioInfo?.trimmedAudioFile,
           },
         );
         fs.writeFileSync(
@@ -817,8 +828,8 @@ const server = http.createServer(async (req, res) => {
 
       // EXPORT COLAB NOTEBOOK (.ipynb)
       if (method === 'GET' && rest === 'export-colab') {
-        if (!project.storyboard || !project.storyboard.scenes?.length) {
-          sendJson(res, 400, { error: 'Önce "AI ile Sahne Planı Oluştur" butonuna basmalısın.' });
+        if (!project.storyboard || !(project.storyboard.clips?.length || project.storyboard.scenes?.length)) {
+          sendJson(res, 400, { error: 'Önce "AI ile Kurguyu Oluştur" butonuna basmalısın.' });
           return;
         }
         const s = readSettings();
@@ -863,11 +874,10 @@ const server = http.createServer(async (req, res) => {
           sendJson(res, 409, { error: 'Şu anda başka bir render işlemi çalışıyor.' });
           return;
         }
-        if (!project.storyboard || !project.storyboard.scenes?.length) {
-          sendJson(res, 400, { error: 'Önce "AI ile Sahne Planı Oluştur" butonuna basmalısın.' });
+        if (!project.storyboard || !(project.storyboard.clips?.length || project.storyboard.scenes?.length)) {
+          sendJson(res, 400, { error: 'Önce "AI ile Kurguyu Oluştur" butonuna basmalısın.' });
           return;
         }
-
         const body = await readJsonBody(req);
         const settings = readSettings();
         const mode = rest === 'render-preview' ? 'preview' : 'full';

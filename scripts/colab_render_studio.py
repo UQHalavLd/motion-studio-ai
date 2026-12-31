@@ -129,6 +129,20 @@ def main() -> None:
     if not props_file.is_file():
         raise RuntimeError(f"Props JSON missing: {props_file}")
 
+    # Auto-generate ambient/winter music if requested and no custom audio uploaded
+    import json
+    plan = json.loads(props_file.read_text(encoding="utf-8"))
+    if (
+        plan.get("musicFile") == "project_assets/bgm_auto.m4a"
+        and plan.get("musicMood")
+        and plan.get("musicMood") != "none"
+    ):
+        bgm_out = WORK_DIR / "public" / "project_assets" / "bgm_auto.m4a"
+        dur_sec = max(5.0, float(plan.get("durationInFrames", 300)) / float(plan.get("fps", 30)))
+        gen_script = WORK_DIR / "scripts" / "generate_music.py"
+        if gen_script.is_file() and not bgm_out.exists():
+            run(["python3", str(gen_script), "--mood", str(plan["musicMood"]), "--duration", f"{dur_sec:.1f}", "--out", str(bgm_out)])
+
     cmd = [
         "npx",
         "remotion",

@@ -165,9 +165,9 @@ if zip_out.exists():
     zip_out.unlink()
 
 include_files = ['package.json', 'package-lock.json', 'tsconfig.json', 'remotion.config.ts']
-include_dirs = ['src', os.path.join('public', 'sfx')]
+include_dirs = ['src', 'scripts', os.path.join('public', 'sfx')]
 
-with zipfile.ZipFile(zip_out, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=5) as zf:
+with zipfile.ZipFile(zip_out, 'w', compression=zipfile.ZIP_STORED) as zf:
     for rel in include_files:
         p = root / rel
         if p.is_file():
@@ -183,7 +183,7 @@ with zipfile.ZipFile(zip_out, 'w', compression=zipfile.ZIP_DEFLATED, compresslev
         zf.write(props_file, 'props/scenes.json')
     if uploads_dir.is_dir():
         for f in uploads_dir.rglob('*'):
-            if f.is_file() and f.suffix.lower() in ('.png', '.jpg', '.jpeg', '.webp'):
+            if f.is_file() and f.suffix.lower() in ('.png', '.jpg', '.jpeg', '.webp', '.mp4', '.mov', '.webm', '.mkv', '.mp3', '.m4a', '.wav', '.aac', '.ogg'):
                 zf.write(f, 'public/project_assets/' + f.name)
 
 print(zip_out.stat().st_size)
@@ -414,10 +414,15 @@ export async function renderLocal({
   if (fs.existsSync(uploadsDir)) {
     for (const f of fs.readdirSync(uploadsDir)) {
       const src = path.join(uploadsDir, f);
-      if (fs.statSync(src).isFile() && /\.(png|jpe?g|webp)$/i.test(f)) {
+      if (fs.statSync(src).isFile() && /\.(png|jpe?g|webp|mp4|mov|webm|mkv|mp3|m4a|wav|aac|ogg)$/i.test(f)) {
         fs.copyFileSync(src, path.join(localAssetsDir, f));
       }
     }
+  }
+  if (storyboard.musicFile === 'project_assets/bgm_auto.m4a' && storyboard.musicMood && storyboard.musicMood !== 'none') {
+    const bgmOut = path.join(localAssetsDir, 'bgm_auto.m4a');
+    const durSec = Math.max(5, Math.round(storyboard.durationInFrames / (storyboard.fps || 30)));
+    spawnSync('python', [path.join(ROOT, 'scripts', 'generate_music.py'), '--mood', storyboard.musicMood, '--duration', String(durSec), '--out', bgmOut], { encoding: 'utf8' });
   }
   if (storyboard.audioFile) {
     const audioName = path.basename(storyboard.audioFile);
