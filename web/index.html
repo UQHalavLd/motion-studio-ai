@@ -474,30 +474,16 @@
           </div>
         </section>
 
-        <!-- TAB 3: COLAB EXPORT -->
+        <!-- TAB 3: DIRECT IN-WEBSITE RENDER + COLAB EXPORT -->
         <section class="tab-panel" id="tab-export">
-          <div class="colab-banner">
-            <div>
-              <div style="font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#6EE7B7;margin-bottom:4px;">● GOOGLE AI PRO COLAB — FULL HD RENDER</div>
-              <div style="font-size:20px;font-weight:800;">Tek Tıkla Google Colab’da Render Al</div>
-              <div style="font-size:12.5px;color:#CBD5E1;margin-top:4px;">
-                1) <strong>Notebook (.ipynb)</strong> + varsa <strong>Asset ZIP</strong> indir → 2) Colab’da açıp <strong>Run all</strong> de. Otomatik kış/ambient müzik, color grading ve Full HD <code>final.mp4</code> hazır olur.
-              </div>
-            </div>
-            <div class="row">
-              <button class="btn btn-primary" id="btnExportColab">📓 Colab Notebook İndir (.ipynb)</button>
-              <button class="btn btn-ghost" id="btnExportAssets" style="display:none;">📦 Asset ZIP İndir (Video/Foto)</button>
-              <a class="btn btn-violet" href="https://colab.research.google.com/" target="_blank" rel="noopener">↗ Colab’da Aç</a>
-            </div>
-          </div>
-
           <div class="card">
             <div class="card-h">
               <div class="row">
-                <strong style="font-size:13px;">Otomatik CLI Motoru (Opsiyonel):</strong>
-                <select id="engineSelect" style="width:auto;padding:6px 10px;font-size:12px;">
-                  <option value="colab">Google Colab CLI</option>
-                  <option value="local">Yerel Sunucu</option>
+                <strong style="font-size:14px;">Render Motoru:</strong>
+                <select id="engineSelect" style="width:auto;padding:7px 11px;font-size:12.5px;">
+                  <option value="cloud" selected>⚡ Doğrudan Sitede Render (FFmpeg · Ücretsiz &amp; Hızlı)</option>
+                  <option value="colab">Google Colab CLI (Remotion GPU)</option>
+                  <option value="local">Yerel Sunucu (Remotion)</option>
                 </select>
               </div>
               <div class="row">
@@ -509,23 +495,38 @@
             <div class="prog-track" id="jobProgressWrap" style="display:none;"><div class="prog-fill" id="jobBar"></div></div>
             <div class="render-grid">
               <div style="display:flex;flex-direction:column;gap:10px;">
-                <div class="row" style="justify-content:space-between;"><strong>Örnek Video (MP4)</strong><span id="previewSize" class="mono" style="font-size:11px;color:var(--muted);"></span></div>
-                <div class="video-frame" id="previewBox">Colab Notebook veya CLI ile örnek MP4 üret.</div>
-                <button class="btn btn-ghost" id="btnRenderPreview">▶ CLI Örnek Render Al</button>
+                <div class="row" style="justify-content:space-between;"><strong>Aşama 1 · Örnek Video (MP4)</strong><span id="previewSize" class="mono" style="font-size:11px;color:var(--muted);"></span></div>
+                <div class="video-frame" id="previewBox">Doğrudan burada hızlı örnek MP4 render al.</div>
+                <button class="btn btn-violet" id="btnRenderPreview">▶ Örnek Video Render Al</button>
               </div>
               <div style="display:flex;flex-direction:column;gap:10px;">
-                <div class="row" style="justify-content:space-between;"><strong>Tam Video Full HD (MP4)</strong><span id="finalSize" class="mono" style="font-size:11px;color:var(--muted);"></span></div>
-                <div class="video-frame" id="finalBox">Örneği onaylayınca tam videoyu indir.</div>
+                <div class="row" style="justify-content:space-between;"><strong>Aşama 2 · Tam Video (MP4)</strong><span id="finalSize" class="mono" style="font-size:11px;color:var(--muted);"></span></div>
+                <div class="video-frame" id="finalBox">Örneği beğenince tam videoyu render alıp indir.</div>
                 <div class="row">
-                  <button class="btn btn-primary" id="btnRenderFinal" style="flex:1;">🚀 CLI Tam Render Al</button>
-                  <a class="btn btn-ghost" id="btnDownloadFinal" style="display:none;" download>⬇ İndir</a>
+                  <button class="btn btn-primary" id="btnRenderFinal" style="flex:1;">🚀 Tam Videoyu Render Al</button>
+                  <a class="btn btn-ghost" id="btnDownloadFinal" style="display:none;" download>⬇ MP4 İndir</a>
                 </div>
               </div>
             </div>
           </div>
 
+          <div class="colab-banner">
+            <div>
+              <div style="font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#6EE7B7;margin-bottom:4px;">● OPSİYONEL · GOOGLE AI PRO COLAB (REMOTİON GPU)</div>
+              <div style="font-size:18px;font-weight:800;">Kar Yağışı, Tipografi &amp; Full HD İçin Colab Notebook</div>
+              <div style="font-size:12px;color:#CBD5E1;margin-top:4px;">
+                Sitedeki FFmpeg render <strong>direkt MP4 üretir</strong> (renk tonlamalı + müzikli + geçişli). Ekstra kar animasyonu ve 1080p GPU Remotion istersen Colab Notebook indirip <strong>Run all</strong> diyebilirsin.
+              </div>
+            </div>
+            <div class="row">
+              <button class="btn btn-ghost" id="btnExportColab">📓 Colab Notebook (.ipynb)</button>
+              <button class="btn btn-ghost" id="btnExportAssets" style="display:none;">📦 Asset ZIP</button>
+              <a class="btn btn-ghost" href="https://colab.research.google.com/" target="_blank" rel="noopener">↗ Colab’da Aç</a>
+            </div>
+          </div>
+
           <details class="card" style="padding:14px 18px;">
-            <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);">Canlı Konsol Logları</summary>
+            <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);">Canlı Render Konsol Logları</summary>
             <div class="term" id="logBox" style="margin-top:10px;">Hazır.</div>
           </details>
         </section>
@@ -807,6 +808,31 @@
       } else $('storyboardPanel').style.display = 'none';
 
       renderLiveClip(liveIdx);
+
+      // Update rendered MP4 video players
+      const ratio = sb?.aspectRatio || '9:16';
+      const isVert = ratio === '9:16';
+      const pBox = $('previewBox'), fBox = $('finalBox');
+      pBox.className = 'video-frame' + (isVert ? ' vertical' : '');
+      fBox.className = 'video-frame' + (isVert ? ' vertical' : '');
+      if (p.renders?.preview) {
+        $('previewSize').textContent = `${p.renders.preview.sizeMB} MB`;
+        pBox.innerHTML = `<video controls playsinline src="${p.renders.preview.url}"></video>`;
+      } else {
+        $('previewSize').textContent = '';
+        pBox.textContent = 'Doğrudan burada hızlı örnek MP4 render al.';
+      }
+      if (p.renders?.final) {
+        $('finalSize').textContent = `${p.renders.final.sizeMB} MB`;
+        fBox.innerHTML = `<video controls playsinline src="${p.renders.final.url}"></video>`;
+        $('btnDownloadFinal').style.display = 'inline-flex';
+        $('btnDownloadFinal').href = p.renders.final.url;
+        $('btnDownloadFinal').download = `${(p.title || 'video').replace(/[^a-zA-Z0-9_-]/g, '_')}.mp4`;
+      } else {
+        $('finalSize').textContent = '';
+        fBox.textContent = 'Örneği beğenince tam videoyu render alıp indir.';
+        $('btnDownloadFinal').style.display = 'none';
+      }
     }
 
     // Live control changes update preview immediately
@@ -933,9 +959,34 @@
       $('settingsModal').classList.remove('open'); refreshHealth(); toast('Kaydedildi');
     };
 
+    function connectSSE() {
+      const es = new EventSource('/api/events');
+      es.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'log') {
+            const lb = $('logBox'); if (lb.textContent === 'Hazır.') lb.textContent = '';
+            lb.textContent += (lb.textContent ? '\n' : '') + msg.entry.line; lb.scrollTop = lb.scrollHeight;
+          } else if (msg.type === 'job') {
+            const j = msg.job || {};
+            $('jobMessage').textContent = j.message || 'Hazır';
+            $('jobPct').textContent = `${j.pct || 0}%`;
+            $('jobBar').style.width = `${j.pct || 0}%`;
+            $('jobProgressWrap').style.display = (j.running || j.phase === 'done' || j.phase === 'error') ? 'block' : 'none';
+            $('btnStopJob').style.display = j.running ? 'inline-flex' : 'none';
+            $('btnRenderPreview').disabled = Boolean(j.running);
+            $('btnRenderFinal').disabled = Boolean(j.running);
+          } else if (msg.type === 'project-updated') {
+            if (msg.projectId === state.activeId) selectProject(msg.projectId);
+            loadProjects();
+          }
+        } catch {}
+      };
+    }
+
     (async () => {
       await loadTemplates(); await loadProjects(); await refreshHealth();
-      setInterval(refreshHealth, 30000);
+      connectSSE(); setInterval(refreshHealth, 30000);
     })();
   </script>
 </body>

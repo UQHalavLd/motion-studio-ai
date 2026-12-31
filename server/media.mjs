@@ -4,6 +4,9 @@ import path from 'node:path';
 import { ROOT } from './env.mjs';
 
 export function resolveFfmpeg() {
+  // Prefer full system ffmpeg (supports eq, colorbalance, vignette, fade, libx264)
+  const check = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' });
+  if (check.status === 0) return 'ffmpeg';
   const bundled = path.join(
     ROOT,
     'node_modules',
@@ -12,8 +15,6 @@ export function resolveFfmpeg() {
     'ffmpeg.exe',
   );
   if (fs.existsSync(bundled)) return bundled;
-  const check = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' });
-  if (check.status === 0) return 'ffmpeg';
   return null;
 }
 

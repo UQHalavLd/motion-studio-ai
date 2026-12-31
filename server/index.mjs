@@ -16,6 +16,7 @@ import {
   stopActiveJob,
   transcribeOnColab,
 } from './colab-runner.mjs';
+import { renderWithFfmpeg, stopFfmpegRender } from './ffmpeg-render.mjs';
 import {
   PROJECTS_DIR,
   ROOT,
@@ -383,7 +384,7 @@ const server = http.createServer(async (req, res) => {
         const cleaned = parsedKeys.map((k) => String(k || '').trim()).filter(Boolean);
         if (cleaned.length > 0) patch.evrenApiKeys = cleaned;
       }
-      if (body.defaultEngine === 'colab' || body.defaultEngine === 'local') {
+      if (body.defaultEngine === 'cloud' || body.defaultEngine === 'colab' || body.defaultEngine === 'local') {
         patch.defaultEngine = body.defaultEngine;
       }
       if (body.colabGpu === 'T4' || body.colabGpu === 'CPU') {
@@ -415,6 +416,7 @@ const server = http.createServer(async (req, res) => {
 
     // Stop active job
     if (method === 'POST' && pathname === '/api/jobs/stop') {
+      stopFfmpegRender();
       stopActiveJob({ onLog: (m) => addLog(m, jobState.projectId) });
       setJob({ running: false, phase: 'stopped', message: 'Durduruldu', error: null });
       sendJson(res, 200, { ok: true, job: jobState });
@@ -881,11 +883,9 @@ const server = http.createServer(async (req, res) => {
         const body = await readJsonBody(req);
         const settings = readSettings();
         const mode = rest === 'render-preview' ? 'preview' : 'full';
-        const engine = body.engine === 'local' || body.engine === 'colab'
+        const engine = ['cloud', 'local', 'colab'].includes(body.engine)
           ? body.engine
-          : mode === 'full'
-            ? 'colab'
-            : settings.defaultEngine;
+          : settings.defaultEngine || 'cloud';
         const previewSeconds = Number(body.previewSeconds) || settings.previewSeconds || 8;
         const gpu = body.gpu === 'CPU' || body.gpu === 'T4' ? body.gpu : settings.colabGpu;
         const keepVmAlive =
@@ -908,7 +908,12 @@ const server = http.createServer(async (req, res) => {
 
         (async () => {
           try {
-            const fn = engine === 'local' ? renderLocal : renderOnColab;
+            const fn =
+              engine === 'cloud'
+                ? renderWithFfmpeg
+                : engine === 'local'
+                  ? renderLocal
+                  : renderOnColab;
             const out = await fn({
               projectId: id,
               storyboard: project.storyboard,

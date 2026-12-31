@@ -38,7 +38,7 @@ export function readSettings() {
     geminiApiKey: '',
     evrenApiKeys: [],
     colabAdcJson: '',
-    defaultEngine: 'colab', // 'colab' | 'local'
+    defaultEngine: 'cloud', // 'cloud' | 'colab' | 'local'
     colabGpu: 'T4', // 'T4' | 'CPU'
     keepVmAlive: false,
     previewSeconds: 8,
