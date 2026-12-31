@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: motion-studio-ai
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 10000
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: EVREN_LLM_BASE_URL
+        value: https://evren-llmapi.ssyz.org.tr/v1
+      - key: EVREN_LLM_API_KEYS
+        sync: false

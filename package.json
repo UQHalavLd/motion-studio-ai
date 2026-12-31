@@ -1,0 +1,33 @@
+{
+  "name": "motion-studio-ai",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Multi-project AI Motion Graphics studio powered by Gemini, Remotion, and Google Colab rendering.",
+  "scripts": {
+    "start": "node server/index.mjs",
+    "start:public": "node scripts/start-public.mjs",
+    "app": "node server/index.mjs",
+    "dev": "remotion studio",
+    "studio": "remotion studio",
+    "build": "remotion bundle",
+    "trim:silence": "node scripts/cut-silence.mjs",
+    "typecheck": "tsc --noEmit",
+    "upgrade": "remotion upgrade"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "@remotion/google-fonts": "4.0.549",
+    "@remotion/paths": "4.0.549",
+    "@remotion/shapes": "4.0.549",
+    "@remotion/transitions": "4.0.549",
+    "node-unrar-js": "^2.0.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.549",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "^5.8.0"
+  }
+}
