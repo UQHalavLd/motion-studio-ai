@@ -3,6 +3,7 @@ out/
 data/
 .env
 .env.*
+!.env.example
 *.log
 *.mp4
 !public/**/*.mp4
