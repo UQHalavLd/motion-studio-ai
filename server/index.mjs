@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { extractArchiveToDir, isArchiveFile } from './archive.mjs';
+import { finishColabOAuth, startColabOAuth } from './colab-auth.mjs';
 import { buildColabNotebook, createProjectAssetsZip } from './colab-export.mjs';
 import {
   getColabAuthStatus,
@@ -411,6 +412,25 @@ const server = http.createServer(async (req, res) => {
         evrenMasked: evrenKeys.map(maskSecret),
         colabAdcConfigured: Boolean(getColabAdcPath()),
       });
+      return;
+    }
+
+    // Built-in Google Colab OAuth2 (PKCE) inside the website
+    if (method === 'POST' && pathname === '/api/colab/oauth/start') {
+      const flow = startColabOAuth();
+      sendJson(res, 200, flow);
+      return;
+    }
+    if (method === 'POST' && pathname === '/api/colab/oauth/finish') {
+      const body = await readJsonBody(req);
+      const out = await finishColabOAuth({
+        callbackInput: body.callbackInput,
+        state: body.state,
+      });
+      cachedColabStatus = null;
+      const colab = getCachedColabStatus(true);
+      addLog(`Google Colab hesabı bağlandı: ${colab.email || 'ok'}`, null);
+      sendJson(res, 200, { ok: true, colab, adcJson: out.adcJson });
       return;
     }
 

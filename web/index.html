@@ -272,7 +272,7 @@
 
     <div class="top-right">
       <div class="status-chips">
-        <span class="s-chip" id="chipColab"><i class="dot ok" id="dotColab"></i><span id="txtColab">Colab .ipynb ✓</span></span>
+        <span class="s-chip" id="chipColab" style="cursor:pointer;" onclick="openColabModal()" title="Google Colab hesabını bağla"><i class="dot warn" id="dotColab"></i><span id="txtColab">Colab Bağla</span></span>
         <span class="s-chip"><i class="dot" id="dotGemini"></i><span id="txtGemini">Gemini</span></span>
         <span class="s-chip"><i class="dot" id="dotEvren"></i><span id="txtEvren">Evren</span></span>
         <span class="s-chip"><i class="dot" id="dotFfmpeg"></i><span id="txtFfmpeg">FFmpeg</span></span>
@@ -474,15 +474,30 @@
           </div>
         </section>
 
-        <!-- TAB 3: DIRECT IN-WEBSITE RENDER + COLAB EXPORT -->
+        <!-- TAB 3: DIRECT GOOGLE COLAB RENDER (NO .IPYNB NEEDED!) -->
         <section class="tab-panel" id="tab-export">
+          <div class="colab-banner" id="colabConnectBanner">
+            <div>
+              <div style="font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#FDBA74;margin-bottom:4px;" id="colabBannerTag">● GOOGLE COLAB BAĞLANTISI GEREKLİ</div>
+              <div style="font-size:19px;font-weight:800;" id="colabBannerTitle">Google AI Pro Hesabını Siteye Bağla (30 sn)</div>
+              <div style="font-size:12.5px;color:#CBD5E1;margin-top:4px;" id="colabBannerDesc">
+                Bir kez bağla — artık <code>.ipynb</code> indirmene gerek kalmadan site doğrudan senin <strong>Google Colab</strong> GPU/CPU makineni açıp videoyu render alır ve buraya getirir!
+              </div>
+            </div>
+            <div class="row">
+              <button class="btn btn-primary" onclick="openColabModal()">🔗 Google Colab Bağla</button>
+              <button class="btn btn-ghost" id="btnExportColab">📓 Yedek: .ipynb İndir</button>
+              <button class="btn btn-ghost" id="btnExportAssets" style="display:none;">📦 Asset ZIP</button>
+            </div>
+          </div>
+
           <div class="card">
             <div class="card-h">
               <div class="row">
                 <strong style="font-size:14px;">Render Motoru:</strong>
                 <select id="engineSelect" style="width:auto;padding:7px 11px;font-size:12.5px;">
-                  <option value="cloud" selected>⚡ Doğrudan Sitede Render (FFmpeg · Ücretsiz &amp; Hızlı)</option>
-                  <option value="colab">Google Colab CLI (Remotion GPU)</option>
+                  <option value="colab">🚀 Google Colab (Doğrudan GPU/Remotion)</option>
+                  <option value="cloud">⚡ Hızlı Sitede Render (FFmpeg)</option>
                   <option value="local">Yerel Sunucu (Remotion)</option>
                 </select>
               </div>
@@ -496,11 +511,11 @@
             <div class="render-grid">
               <div style="display:flex;flex-direction:column;gap:10px;">
                 <div class="row" style="justify-content:space-between;"><strong>Aşama 1 · Örnek Video (MP4)</strong><span id="previewSize" class="mono" style="font-size:11px;color:var(--muted);"></span></div>
-                <div class="video-frame" id="previewBox">Doğrudan burada hızlı örnek MP4 render al.</div>
+                <div class="video-frame" id="previewBox">Seçili motorla hızlı örnek MP4 render al.</div>
                 <button class="btn btn-violet" id="btnRenderPreview">▶ Örnek Video Render Al</button>
               </div>
               <div style="display:flex;flex-direction:column;gap:10px;">
-                <div class="row" style="justify-content:space-between;"><strong>Aşama 2 · Tam Video (MP4)</strong><span id="finalSize" class="mono" style="font-size:11px;color:var(--muted);"></span></div>
+                <div class="row" style="justify-content:space-between;"><strong>Aşama 2 · Tam Video Full HD (MP4)</strong><span id="finalSize" class="mono" style="font-size:11px;color:var(--muted);"></span></div>
                 <div class="video-frame" id="finalBox">Örneği beğenince tam videoyu render alıp indir.</div>
                 <div class="row">
                   <button class="btn btn-primary" id="btnRenderFinal" style="flex:1;">🚀 Tam Videoyu Render Al</button>
@@ -510,28 +525,46 @@
             </div>
           </div>
 
-          <div class="colab-banner">
-            <div>
-              <div style="font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#6EE7B7;margin-bottom:4px;">● OPSİYONEL · GOOGLE AI PRO COLAB (REMOTİON GPU)</div>
-              <div style="font-size:18px;font-weight:800;">Kar Yağışı, Tipografi &amp; Full HD İçin Colab Notebook</div>
-              <div style="font-size:12px;color:#CBD5E1;margin-top:4px;">
-                Sitedeki FFmpeg render <strong>direkt MP4 üretir</strong> (renk tonlamalı + müzikli + geçişli). Ekstra kar animasyonu ve 1080p GPU Remotion istersen Colab Notebook indirip <strong>Run all</strong> diyebilirsin.
-              </div>
-            </div>
-            <div class="row">
-              <button class="btn btn-ghost" id="btnExportColab">📓 Colab Notebook (.ipynb)</button>
-              <button class="btn btn-ghost" id="btnExportAssets" style="display:none;">📦 Asset ZIP</button>
-              <a class="btn btn-ghost" href="https://colab.research.google.com/" target="_blank" rel="noopener">↗ Colab’da Aç</a>
-            </div>
-          </div>
-
           <details class="card" style="padding:14px 18px;">
-            <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);">Canlı Render Konsol Logları</summary>
+            <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);">Canlı Google Colab &amp; Render Logları</summary>
             <div class="term" id="logBox" style="margin-top:10px;">Hazır.</div>
           </details>
         </section>
       </div>
     </main>
+  </div>
+
+  <!-- Google Colab OAuth Connect Modal -->
+  <div class="modal-bg" id="colabModal">
+    <div class="modal" style="max-width:520px;">
+      <h3 style="margin:0;font-size:19px;">🔗 Google Colab Hesabını Bağla</h3>
+      <p style="margin:0;font-size:12.5px;color:var(--muted);line-height:1.5;">
+        Bir kez giriş yap; sonra <code>.ipynb</code> indirmeden tüm renderları site üzerinden doğrudan <strong>Google Colab</strong>’da al.
+      </p>
+      <div style="background:var(--card);border:1px solid var(--line);border-radius:11px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+        <strong style="font-size:12.5px;">Adım 1 — Google İznini Aç</strong>
+        <button class="btn btn-violet" id="btnColabStartOAuth">1. Google AI Pro Hesabınla Giriş Yap ↗</button>
+      </div>
+      <div style="background:var(--card);border:1px solid var(--line);border-radius:11px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+        <strong style="font-size:12.5px;">Adım 2 — Adres Çubuğundaki Linki Yapıştır</strong>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
+          İzin verdikten sonra açılan sayfa <em>“Bu siteye ulaşılamıyor”</em> diyecek — <strong>bu tamamen normal!</strong> Adres çubuğundaki <code>http://127.0.0.1:8085/?code=...</code> linkinin tamamını kopyalayıp buraya yapıştır:
+        </div>
+        <input type="text" id="colabCallbackInput" placeholder="http://127.0.0.1:8085/?state=...&code=..." />
+        <button class="btn btn-primary" id="btnColabFinishOAuth">2. Bağlantıyı Tamamla</button>
+      </div>
+      <div id="colabSuccessBox" style="display:none;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);border-radius:11px;padding:12px;font-size:12px;gap:8px;flex-direction:column;">
+        <strong style="color:#6EE7B7;" id="colabSuccessTxt">✓ Bağlandı!</strong>
+        <div style="color:#CBD5E1;">Render sunucusu yeniden başlasa bile kalıcı olması için aşağıdaki değeri Render → <code>Environment</code> → <code>COLAB_ADC_JSON</code> olarak ekleyebilirsin:</div>
+        <div class="row" style="flex-wrap:nowrap;">
+          <input type="text" id="colabAdcOut" readonly style="font-size:10.5px;font-family:monospace;" />
+          <button class="btn btn-ghost btn-sm" id="btnCopyAdc" style="flex-shrink:0;">📋 Kopyala</button>
+        </div>
+      </div>
+      <div class="row" style="justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="document.getElementById('colabModal').classList.remove('open')">Kapat</button>
+      </div>
+    </div>
   </div>
 
   <!-- Settings Modal -->
@@ -599,11 +632,74 @@
       return sb?.clips || sb?.scenes || [];
     }
 
+    let colabOAuthState = null;
+
+    function openColabModal() {
+      $('colabSuccessBox').style.display = 'none';
+      $('colabCallbackInput').value = '';
+      $('colabModal').classList.add('open');
+    }
+
+    $('btnColabStartOAuth').onclick = async () => {
+      try {
+        const d = await api('/api/colab/oauth/start', { method: 'POST' });
+        colabOAuthState = d.state;
+        window.open(d.authUrl, '_blank', 'noopener');
+        toast('Google izin sayfası açıldı! İzin verip dönen linki yapıştır.');
+      } catch (e) { toast('OAuth hatası: ' + e.message); }
+    };
+
+    $('btnColabFinishOAuth').onclick = async () => {
+      const val = $('colabCallbackInput').value.trim();
+      if (!val) return toast('Önce adres çubuğundaki linki yapıştır.');
+      const b = $('btnColabFinishOAuth'); b.disabled = true; b.textContent = 'Bağlanıyor...';
+      try {
+        const d = await api('/api/colab/oauth/finish', {
+          method: 'POST',
+          body: JSON.stringify({ callbackInput: val, state: colabOAuthState }),
+        });
+        $('colabSuccessBox').style.display = 'flex';
+        $('colabSuccessTxt').textContent = `✓ Bağlandı: ${d.colab?.email || 'Google Colab'}`;
+        $('colabAdcOut').value = d.adcJson || '';
+        $('engineSelect').value = 'colab';
+        await refreshHealth();
+        toast('🎉 Google Colab bağlandı! Artık direkt siteden render alabilirsin.');
+      } catch (e) {
+        toast('Bağlantı hatası: ' + e.message);
+      } finally {
+        b.disabled = false; b.textContent = '2. Bağlantıyı Tamamla';
+      }
+    };
+
+    $('btnCopyAdc').onclick = () => {
+      navigator.clipboard.writeText($('colabAdcOut').value || '');
+      toast('COLAB_ADC_JSON panoya kopyalandı!');
+    };
+
     async function refreshHealth() {
       try {
         const h = await api('/api/health');
-        $('dotColab').className = 'dot ok';
-        $('txtColab').textContent = h.colab?.authenticated ? 'Colab CLI ✓' : 'Colab .ipynb ✓';
+        const ok = Boolean(h.colab?.authenticated);
+        $('dotColab').className = 'dot ' + (ok ? 'ok' : 'warn');
+        $('txtColab').textContent = ok ? 'Colab Bağlı ✓' : 'Colab Bağla';
+        $('chipColab').title = ok ? `Bağlı: ${h.colab.email || 'Google Colab'}` : 'Tıkla ve Google Colab hesabını bağla';
+        const tag = $('colabBannerTag');
+        const title = $('colabBannerTitle');
+        const desc = $('colabBannerDesc');
+        if (tag && title && desc) {
+          if (ok) {
+            tag.style.color = '#6EE7B7';
+            tag.textContent = `● GOOGLE COLAB BAĞLI (${h.colab.email || 'Aktif'})`;
+            title.textContent = 'Doğrudan Google Colab’dan Render Almaya Hazır!';
+            desc.textContent = 'Aşağıdaki Örnek veya Tam Video butonuna bas; site otomatik Colab GPU/CPU oturumu açıp renderı alıp buraya getirir.';
+            if (!$('engineSelect').dataset.touched) $('engineSelect').value = 'colab';
+          } else {
+            tag.style.color = '#FDBA74';
+            tag.textContent = '● GOOGLE COLAB BAĞLANTISI GEREKLİ';
+            title.textContent = 'Google AI Pro Hesabını Siteye Bağla (30 sn)';
+            desc.textContent = 'Bir kez bağla — artık .ipynb indirmene gerek kalmadan site doğrudan senin Google Colab makineni açıp render alır!';
+          }
+        }
         $('dotGemini').className = 'dot ' + (h.gemini?.configured ? 'ok' : 'err');
         $('txtGemini').textContent = h.gemini?.configured ? 'Gemini ✓' : 'Gemini ✕';
         $('dotEvren').className = 'dot ' + (h.evren?.configured ? 'ok' : 'err');

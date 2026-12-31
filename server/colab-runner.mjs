@@ -56,9 +56,10 @@ export function stopActiveJob({ onLog = () => {} } = {}) {
   }
   onLog('Colab oturumu kapatılıyor...');
   try {
-    spawnSync('colab', ['stop', '-s', COLAB_SESSION], {
+    spawnSync('colab', [...colabBaseArgs(), 'stop', '-s', COLAB_SESSION], {
       encoding: 'utf8',
       timeout: 15000,
+      env: colabEnv(),
     });
   } catch {}
 }
@@ -144,7 +145,10 @@ async function ensureColabSession({ gpu = 'T4', onLog = () => {} } = {}) {
 export async function stopColabSession({ onLog = () => {} } = {}) {
   onLog(`Colab oturumu kapatılıyor (${COLAB_SESSION})...`);
   try {
-    await runProcess('colab', ['stop', '-s', COLAB_SESSION], { onLine: onLog });
+    await runProcess('colab', [...colabBaseArgs(), 'stop', '-s', COLAB_SESSION], {
+      env: colabEnv(),
+      onLine: onLog,
+    });
   } catch (err) {
     onLog(`Oturum kapatma uyarısı: ${err.message.slice(0, 120)}`);
   }
@@ -214,8 +218,11 @@ export async function transcribeOnColab({
   await ensureColabSession({ gpu, onLog });
 
   try {
+    const base = colabBaseArgs();
+    const env = colabEnv();
     onLog('Ses dosyası Colab VM üzerine yükleniyor...');
-    await runProcess('colab', ['upload', '-s', COLAB_SESSION, mp3Path, '/content/speech_for_whisper.mp3'], {
+    await runProcess('colab', [...base, 'upload', '-s', COLAB_SESSION, mp3Path, '/content/speech_for_whisper.mp3'], {
+      env,
       onLine: onLog,
     });
 
@@ -224,6 +231,7 @@ export async function transcribeOnColab({
     await runProcess(
       'colab',
       [
+        ...base,
         'exec',
         '-s',
         COLAB_SESSION,
@@ -232,14 +240,16 @@ export async function transcribeOnColab({
         '-f',
         scriptPath,
       ],
-      { onLine: onLog },
+      { env, onLine: onLog },
     );
 
     onLog('Transkript dosyaları indiriliyor...');
-    await runProcess('colab', ['download', '-s', COLAB_SESSION, '/content/transcript.json', outJson], {
+    await runProcess('colab', [...base, 'download', '-s', COLAB_SESSION, '/content/transcript.json', outJson], {
+      env,
       onLine: onLog,
     });
-    await runProcess('colab', ['download', '-s', COLAB_SESSION, '/content/transcript.txt', outTxt], {
+    await runProcess('colab', [...base, 'download', '-s', COLAB_SESSION, '/content/transcript.txt', outTxt], {
+      env,
       onLine: onLog,
     });
 
@@ -298,11 +308,13 @@ export async function renderOnColab({
   await ensureColabSession({ gpu, onLog });
 
   try {
+    const base = colabBaseArgs();
+    const env = colabEnv();
     onProgress({ phase: 'uploading', pct: 26, message: 'Paket Colab VM’e yükleniyor...' });
     await runProcess(
       'colab',
-      ['upload', '-s', COLAB_SESSION, zipPath, '/content/studio_bundle.zip'],
-      { onLine: onLog },
+      [...base, 'upload', '-s', COLAB_SESSION, zipPath, '/content/studio_bundle.zip'],
+      { env, onLine: onLog },
     );
 
     let audioEnv = '';
@@ -319,8 +331,8 @@ export async function renderOnColab({
         onLog(`Ses dosyası yükleniyor: ${remoteName}`);
         await runProcess(
           'colab',
-          ['upload', '-s', COLAB_SESSION, audioSrc, `/content/${remoteName}`],
-          { onLine: onLog },
+          [...base, 'upload', '-s', COLAB_SESSION, audioSrc, `/content/${remoteName}`],
+          { env, onLine: onLog },
         );
         audioEnv = storyboard.audioFile;
       }
@@ -336,6 +348,7 @@ export async function renderOnColab({
 
     const scriptPath = path.join(ROOT, 'scripts', 'colab_render_studio.py');
     const execArgs = [
+      ...base,
       'exec',
       '-s',
       COLAB_SESSION,
@@ -355,6 +368,7 @@ export async function renderOnColab({
       : storyboard.durationInFrames;
 
     await runProcess('colab', execArgs, {
+      env,
       onLine: (line) => {
         onLog(line);
         const m = line.match(/Rendered\s+(\d+)\/(\d+)/i);
@@ -375,8 +389,8 @@ export async function renderOnColab({
     if (fs.existsSync(localOut)) fs.unlinkSync(localOut);
     await runProcess(
       'colab',
-      ['download', '-s', COLAB_SESSION, `/content/${outputName}`, localOut],
-      { onLine: onLog },
+      [...base, 'download', '-s', COLAB_SESSION, `/content/${outputName}`, localOut],
+      { env, onLine: onLog },
     );
 
     const sizeMB = Number((fs.statSync(localOut).size / (1024 * 1024)).toFixed(2));
