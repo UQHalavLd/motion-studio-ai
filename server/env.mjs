@@ -37,6 +37,7 @@ export function readSettings() {
   const defaults = {
     geminiApiKey: '',
     evrenApiKeys: [],
+    colabAdcJson: '',
     defaultEngine: 'colab', // 'colab' | 'local'
     colabGpu: 'T4', // 'T4' | 'CPU'
     keepVmAlive: false,
@@ -87,6 +88,20 @@ export function getEvrenApiKeys() {
     }
   }
   return result;
+}
+
+export function getColabAdcPath() {
+  const s = readSettings();
+  const raw = (s.colabAdcJson || process.env.COLAB_ADC_JSON || '').trim();
+  if (!raw) return null;
+  const adcPath = path.join(DATA_DIR, 'colab_adc.json');
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(adcPath, raw, 'utf8');
+    return adcPath;
+  } catch {
+    return null;
+  }
 }
 
 export function maskSecret(secret) {

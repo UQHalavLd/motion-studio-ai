@@ -798,6 +798,74 @@
     }
     .toast.show { opacity: 1; transform: translateY(0); }
 
+    .live-stage {
+      border-radius: 14px;
+      aspect-ratio: 16 / 9;
+      padding: 28px 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.35s ease;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+    }
+    .live-stage.vertical { aspect-ratio: 9 / 16; max-height: 460px; margin: 0 auto; padding: 24px 20px; }
+    .live-stage.cream { background: #F3EFE6; color: #2B231D; }
+    .live-stage.lilac { background: #D8D0E5; color: #2B231D; }
+    .live-stage.espresso { background: #2B231D; color: #F3EFE6; }
+    .live-cards-row { display: grid; gap: 12px; width: 100%; }
+    .live-mini-card {
+      background: #EAE2D3;
+      color: #2B231D;
+      border-radius: 12px;
+      padding: 12px 14px;
+      border-top: 3px solid #D95D39;
+      box-shadow: 0 8px 20px -10px rgba(0,0,0,0.28);
+    }
+    .live-flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .live-node {
+      background: #EAE2D3;
+      color: #2B231D;
+      border-radius: 12px;
+      padding: 10px 14px;
+      border-top: 3px solid #D95D39;
+      text-align: center;
+      min-width: 110px;
+      box-shadow: 0 8px 18px -10px rgba(0,0,0,0.25);
+    }
+    .live-arrow { color: #D95D39; font-weight: 800; font-size: 20px; }
+    .live-hl { color: #D95D39; border-bottom: 3px solid #D95D39; }
+    .live-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #EAE2D3;
+      color: #2B231D;
+      border-radius: 12px;
+      overflow: hidden;
+      font-size: 12.5px;
+    }
+    .live-table th, .live-table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid rgba(43,35,29,0.1); }
+    .live-table th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #706256; }
+    .colab-hero {
+      background: linear-gradient(135deg, #241D18 0%, #3A2C22 100%);
+      color: #F7F3EB;
+      border-radius: 16px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      border: 1px solid rgba(217, 93, 57, 0.35);
+    }
+
     @media (max-width: 1020px) {
       .split-2, .stage-grid { grid-template-columns: 1fr; }
     }
@@ -1021,15 +1089,51 @@
           </div>
         </section>
 
-        <!-- TAB 3: Preview & Full Render -->
+        <!-- TAB 3: Instant Live Preview, Colab .ipynb Export & Render -->
         <section class="tab-panel" id="tab-render">
+          <!-- Always-Working Google Colab Export Bar -->
+          <div class="colab-hero">
+            <div>
+              <div style="font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#F08A65;margin-bottom:3px;">Google AI Pro · Sıfır Hata · Her Zaman Çalışır</div>
+              <div style="font-family:'Playfair Display',serif;font-size:21px;font-weight:700;">Google Colab ile Tek Tıkla Render Al</div>
+              <div style="font-size:12.5px;color:#CFC5B9;margin-top:3px;">
+                Notebook içinde projenin tüm <code>scenes.json</code> planı hazırdır. Önce <code>preview.mp4</code> izletir, onaylayınca Full HD <code>final.mp4</code> indirir.
+              </div>
+            </div>
+            <div class="row">
+              <button class="btn btn-primary" id="btnExportColab">📓 Colab Notebook İndir (.ipynb)</button>
+              <button class="btn btn-ghost-rail" id="btnExportAssets" style="display:none;">📦 Asset ZIP İndir</button>
+              <a class="btn btn-ghost-rail" href="https://colab.research.google.com/" target="_blank" rel="noopener">↗ Colab’da Aç</a>
+            </div>
+          </div>
+
+          <!-- Instant In-Browser Animated Preview Player -->
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Canlı Sahne Önizleme (Anında · 0 Kredi)</h2>
+                <div class="panel-sub" id="livePreviewMeta">Prompttan üretilen sahneleri render beklemeden burada oynat</div>
+              </div>
+              <div class="row">
+                <button class="btn btn-light btn-sm" id="btnLivePrev">◀</button>
+                <button class="btn btn-dark btn-sm" id="btnLivePlay">▶ Oynat</button>
+                <button class="btn btn-light btn-sm" id="btnLiveNext">▶</button>
+              </div>
+            </div>
+            <div class="live-stage espresso" id="liveStage">
+              <div style="margin:auto;text-align:center;opacity:0.75;">
+                Önce <strong>2. Şablon &amp; Senaryo</strong> sekmesinden sahne planı oluştur.
+              </div>
+            </div>
+          </div>
+
           <div class="panel" style="padding:16px 20px;">
             <div class="row" style="justify-content:space-between;">
               <div class="row">
-                <strong style="font-size:13.5px;">Render Motoru:</strong>
+                <strong style="font-size:13.5px;">Otomatik CLI Render Motoru:</strong>
                 <select id="engineSelect" style="width:auto;padding:7px 11px;font-size:12.5px;">
-                  <option value="colab">Google Colab (Bulut GPU/CPU)</option>
-                  <option value="local">Yerel PC (Hızlı Test)</option>
+                  <option value="colab">Google Colab CLI (Oturum/ADC gerekir)</option>
+                  <option value="local">Yerel Sunucu (Remotion)</option>
                 </select>
               </div>
               <div class="row">
@@ -1049,14 +1153,14 @@
               <div class="row" style="justify-content:space-between;">
                 <div>
                   <div style="font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:#D95D39;font-weight:700;">Aşama 1</div>
-                  <div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;">Örnek Video (Önizleme)</div>
+                  <div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;">Örnek Video MP4</div>
                 </div>
                 <span id="previewSize" style="font-size:12px;color:#A89A8D;"></span>
               </div>
-              <div class="monitor-screen" id="previewBox">Henüz örnek render alınmadı.</div>
-              <button class="btn btn-ghost-rail" id="btnRenderPreview" style="width:100%;">▶ Hızlı Örnek Render Al</button>
+              <div class="monitor-screen" id="previewBox">Otomatik MP4 render için Colab Notebook veya aktif CLI kullan.</div>
+              <button class="btn btn-ghost-rail" id="btnRenderPreview" style="width:100%;">▶ CLI Örnek Render Al</button>
               <div class="row" style="flex-wrap:nowrap;">
-                <input type="text" id="revisionInput" placeholder="Revizyon notu (örn: 2. sahneyi tablo yap)" style="background:#2A221D;color:#F3EFE6;border-color:rgba(243,239,230,0.14);" />
+                <input type="text" id="revisionInput" placeholder="Revizyon notu (örn: 2. sahneyi istatistik yap)" style="background:#2A221D;color:#F3EFE6;border-color:rgba(243,239,230,0.14);" />
                 <button class="btn btn-primary btn-sm" id="btnRevise" style="flex-shrink:0;padding:10px 14px;">Revize</button>
               </div>
             </div>
@@ -1066,17 +1170,17 @@
               <div class="row" style="justify-content:space-between;">
                 <div>
                   <div style="font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:#56C47E;font-weight:700;">Aşama 2</div>
-                  <div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;">Tam Video (Full HD)</div>
+                  <div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;">Tam Video Full HD</div>
                 </div>
                 <span id="finalSize" style="font-size:12px;color:#A89A8D;"></span>
               </div>
-              <div class="monitor-screen" id="finalBox">Örneği onayladıktan sonra tam videoyu render al.</div>
+              <div class="monitor-screen" id="finalBox">Örneği onayladıktan sonra tam videoyu Colab’da render al.</div>
               <div class="row">
-                <button class="btn btn-primary" id="btnRenderFinal" style="flex:1;">🚀 Onayla &amp; Tam Render Al</button>
+                <button class="btn btn-primary" id="btnRenderFinal" style="flex:1;">🚀 CLI Tam Render Al</button>
                 <a class="btn btn-ghost-rail" id="btnDownloadFinal" style="display:none;" download>⬇ MP4 İndir</a>
               </div>
               <div style="font-size:11.5px;color:#9C8F83;">
-                Colab render bitince kredi harcamamak için oturumu otomatik kapatır (Ayarlar'dan değiştirebilirsin).
+                Hosting (Render Free) üzerinde RAM limiti olduğu için en hızlı ve kesin yöntem yukarıdaki <strong>Colab Notebook (.ipynb)</strong> export’udur.
               </div>
             </div>
           </div>
@@ -1103,6 +1207,11 @@
         <label>Evren LLM API Keys (Otomatik Yedek, virgülle ayır)</label>
         <input type="password" id="setEvrenKeys" placeholder="evren_llm_..., evren_llm_..." />
         <div id="setEvrenStatus" style="font-size:11.5px;color:var(--muted);margin-top:4px;"></div>
+      </div>
+      <div>
+        <label>Colab ADC JSON (Opsiyonel — Sunucuda Otomatik CLI İçin)</label>
+        <textarea id="setColabAdc" placeholder='{"type":"authorized_user", ...}' style="min-height:66px;font-size:11.5px;font-family:monospace;"></textarea>
+        <div id="setColabAdcStatus" style="font-size:11.5px;color:var(--muted);margin-top:4px;"></div>
       </div>
       <div class="row">
         <div style="flex:1;min-width:160px;">
@@ -1438,6 +1547,13 @@
         $('storyboardPanel').style.display = 'none';
       }
 
+      // Show Asset ZIP button if images or trimmed audio exist
+      const hasAssets = (p.files || []).some((f) => f.kind === 'image') || Boolean(p.audioInfo);
+      $('btnExportAssets').style.display = hasAssets ? 'inline-flex' : 'none';
+
+      // Render instant live browser preview
+      renderLivePreviewScene(0);
+
       // Renders
       const pBox = $('previewBox');
       const fBox = $('finalBox');
@@ -1673,6 +1789,131 @@
       toast('Sahne değişiklikleri kaydedildi');
     };
 
+    let liveIdx = 0;
+    let liveTimer = null;
+
+    function stopLivePlayer() {
+      if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
+      $('btnLivePlay').textContent = '▶ Oynat';
+    }
+
+    function renderLivePreviewScene(idx) {
+      const sb = state.activeProject?.storyboard;
+      const stage = $('liveStage');
+      if (!sb || !sb.scenes?.length) {
+        stage.className = 'live-stage espresso';
+        stage.innerHTML = '<div style="margin:auto;text-align:center;opacity:0.75;">Önce <strong>2. Şablon &amp; Senaryo</strong> sekmesinden sahne planı oluştur.</div>';
+        $('livePreviewMeta').textContent = 'Sahne planı bekleniyor';
+        return;
+      }
+      liveIdx = ((idx % sb.scenes.length) + sb.scenes.length) % sb.scenes.length;
+      const s = sb.scenes[liveIdx];
+      const fps = sb.fps || 30;
+      const dur = (s.durationInFrames / fps).toFixed(1);
+      const isVert = sb.aspectRatio === '9:16';
+      stage.className = `live-stage ${s.stageVariant}${isVert ? ' vertical' : ''}`;
+      $('livePreviewMeta').textContent = `Sahne ${liveIdx + 1}/${sb.scenes.length} · ${s.type} · ${dur}s · ${sb.aspectRatio}`;
+
+      let headingHtml = escapeHtml(s.heading);
+      if (s.highlightWord) {
+        const re = new RegExp(`(${s.highlightWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'i');
+        headingHtml = headingHtml.replace(re, '<span class="live-hl">$1</span>');
+      }
+
+      let bodyHtml = '';
+      if (s.type === 'cards' && s.cards?.length) {
+        bodyHtml = `<div class="live-cards-row" style="grid-template-columns:repeat(${isVert ? 1 : Math.min(3, s.cards.length)}, minmax(0,1fr));">` +
+          s.cards.slice(0, 4).map((c) => `
+            <div class="live-mini-card" style="border-top-color:${c.accentColor || '#D95D39'}">
+              <div style="font-size:10px;font-weight:700;color:#D95D39;text-transform:uppercase;">${escapeHtml(c.badge || '')}</div>
+              <div style="font-family:'Playfair Display',serif;font-size:16px;font-weight:700;margin-top:3px;">${escapeHtml(c.title)}</div>
+              <div style="font-size:11.5px;color:#574C43;margin-top:3px;">${escapeHtml(c.subtitle || '')}</div>
+            </div>`).join('') + '</div>';
+      } else if (s.type === 'diagram' && s.diagramNodes?.length) {
+        bodyHtml = '<div class="live-flow">' + s.diagramNodes.map((n, i) =>
+          `<div class="live-node" style="border-top-color:${n.color || '#D95D39'}">
+             <div style="font-family:'Playfair Display',serif;font-size:14.5px;font-weight:700;">${escapeHtml(n.label)}</div>
+             <div style="font-size:10.5px;color:#706256;margin-top:2px;">${escapeHtml(n.sublabel || '')}</div>
+           </div>` + (i < s.diagramNodes.length - 1 ? '<span class="live-arrow">→</span>' : '')
+        ).join('') + '</div>';
+      } else if (s.type === 'stats' && s.stats?.length) {
+        bodyHtml = `<div class="live-cards-row" style="grid-template-columns:repeat(${isVert ? 1 : Math.min(3, s.stats.length)}, minmax(0,1fr));">` +
+          s.stats.slice(0, 4).map((st) => `
+            <div class="live-mini-card" style="border-top-color:${st.accentColor || '#D95D39'};text-align:center;">
+              <div style="font-family:'Playfair Display',serif;font-size:28px;font-weight:800;color:${st.accentColor || '#D95D39'};">${escapeHtml(st.value)}</div>
+              <div style="font-size:13px;font-weight:700;margin-top:2px;">${escapeHtml(st.label)}</div>
+              <div style="font-size:11px;color:#574C43;">${escapeHtml(st.note || '')}</div>
+            </div>`).join('') + '</div>';
+      } else if (s.type === 'timeline' && s.timelineItems?.length) {
+        bodyHtml = `<div class="live-cards-row" style="grid-template-columns:repeat(${isVert ? 1 : Math.min(4, s.timelineItems.length)}, minmax(0,1fr));">` +
+          s.timelineItems.slice(0, 4).map((it) => `
+            <div class="live-mini-card">
+              <div style="font-size:10px;font-weight:700;color:#D95D39;text-transform:uppercase;">${escapeHtml(it.step)}</div>
+              <div style="font-family:'Playfair Display',serif;font-size:15px;font-weight:700;margin-top:2px;">${escapeHtml(it.title)}</div>
+              <div style="font-size:11px;color:#574C43;margin-top:2px;">${escapeHtml(it.detail || '')}</div>
+            </div>`).join('') + '</div>';
+      } else if (s.type === 'table' && s.tableColumns?.length && s.tableRows?.length) {
+        bodyHtml = `<table class="live-table"><thead><tr>${s.tableColumns.map((c) => `<th>${escapeHtml(c)}</th>`).join('')}</tr></thead><tbody>` +
+          s.tableRows.map((r) => `<tr><td><strong>${escapeHtml(r.label)}</strong></td>${r.values.map((v) => `<td>${escapeHtml(v)}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
+      } else if (s.type === 'quote') {
+        bodyHtml = `<div class="live-mini-card" style="padding:22px 26px;text-align:center;">
+          <div style="font-family:'Playfair Display',serif;font-size:21px;font-weight:700;">“${escapeHtml(s.quoteText || s.heading)}”</div>
+          ${s.quoteAuthor ? `<div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#D95D39;text-transform:uppercase;">— ${escapeHtml(s.quoteAuthor)}</div>` : ''}
+        </div>`;
+      } else if (s.type === 'media' && s.mediaFile) {
+        const fname = s.mediaFile.split('/').pop();
+        const url = `/api/projects/${state.activeProject.id}/media/uploads/${encodeURIComponent(fname)}`;
+        bodyHtml = `<div class="live-mini-card" style="text-align:center;max-width:420px;margin:0 auto;">
+          <img src="${url}" style="max-height:170px;max-width:100%;border-radius:8px;object-fit:contain;" />
+          ${s.mediaCaption ? `<div style="font-size:11.5px;margin-top:6px;">${escapeHtml(s.mediaCaption)}</div>` : ''}
+        </div>`;
+      }
+
+      stage.innerHTML = `
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;opacity:0.7;">
+          <span>● ${escapeHtml(s.kicker || sb.title)}</span>
+          <span>${String(liveIdx + 1).padStart(2, '0')} / ${String(sb.scenes.length).padStart(2, '0')}</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;align-items:${s.type === 'typography' ? 'center' : 'stretch'};text-align:${s.type === 'typography' ? 'center' : 'left'};">
+          ${s.type !== 'quote' ? `<div style="font-family:'Playfair Display',serif;font-size:${s.type === 'typography' ? '34px' : '24px'};font-weight:800;line-height:1.15;">${headingHtml}</div>` : ''}
+          ${s.subtitle && s.type !== 'quote' ? `<div style="font-size:13px;opacity:0.82;max-width:680px;">${escapeHtml(s.subtitle)}</div>` : ''}
+          ${bodyHtml}
+        </div>
+        <div style="height:4px;border-radius:99px;background:rgba(128,128,128,0.25);overflow:hidden;">
+          <div style="height:100%;width:${((liveIdx + 1) / sb.scenes.length) * 100}%;background:#D95D39;"></div>
+        </div>
+      `;
+    }
+
+    $('btnLivePrev').onclick = () => { stopLivePlayer(); renderLivePreviewScene(liveIdx - 1); };
+    $('btnLiveNext').onclick = () => { stopLivePlayer(); renderLivePreviewScene(liveIdx + 1); };
+    $('btnLivePlay').onclick = () => {
+      const sb = state.activeProject?.storyboard;
+      if (!sb?.scenes?.length) return toast('Önce sahne planı oluştur.');
+      if (liveTimer) { stopLivePlayer(); return; }
+      $('btnLivePlay').textContent = '⏸ Duraklat';
+      const step = () => {
+        renderLivePreviewScene(liveIdx);
+        const ms = Math.max(1500, ((sb.scenes[liveIdx]?.durationInFrames || 90) / (sb.fps || 30)) * 1000);
+        liveTimer = setTimeout(() => {
+          liveIdx = (liveIdx + 1) % sb.scenes.length;
+          step();
+        }, ms);
+      };
+      step();
+    };
+
+    $('btnExportColab').onclick = () => {
+      if (!state.activeProject?.storyboard?.scenes?.length) return toast('Önce "AI ile Sahne Planı Oluştur" butonuna bas.');
+      window.location.href = `/api/projects/${state.activeId}/export-colab`;
+      toast('Colab Render Notebook (.ipynb) indiriliyor!');
+    };
+    $('btnExportAssets').onclick = () => {
+      if (!state.activeId) return;
+      window.location.href = `/api/projects/${state.activeId}/export-assets`;
+      toast('Proje Asset ZIP indiriliyor!');
+    };
+
     $('btnRenderPreview').onclick = async () => {
       if (!state.activeId) return;
       try {
@@ -1705,6 +1946,8 @@
       $('setGeminiStatus').textContent = s.geminiConfigured ? `Aktif: ${s.geminiMasked}` : 'Eksik';
       $('setEvrenKeys').value = '';
       $('setEvrenStatus').textContent = s.evrenConfigured ? `${s.evrenKeyCount} anahtar aktif` : 'Eksik';
+      $('setColabAdc').value = '';
+      $('setColabAdcStatus').textContent = s.colabAdcConfigured ? 'ADC yapılandırıldı ✓' : 'Opsiyonel — ayarlanmadı (Notebook export her zaman çalışır)';
       $('setEngine').value = s.defaultEngine;
       $('setGpu').value = s.colabGpu;
       $('setKeepVm').checked = Boolean(s.keepVmAlive);
@@ -1721,6 +1964,8 @@
       if (k) body.geminiApiKey = k;
       const ek = $('setEvrenKeys').value.trim();
       if (ek) body.evrenApiKeys = ek;
+      const adc = $('setColabAdc').value.trim();
+      if (adc) body.colabAdcJson = adc;
       await api('/api/settings', { method: 'POST', body: JSON.stringify(body) });
       $('engineSelect').value = body.defaultEngine;
       $('settingsModal').classList.remove('open');

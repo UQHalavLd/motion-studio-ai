@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { extractArchiveToDir, isArchiveFile } from './archive.mjs';
+import { buildColabNotebook, createProjectAssetsZip } from './colab-export.mjs';
 import {
   getColabAuthStatus,
   renderLocal,
@@ -18,6 +19,7 @@ import {
 import {
   PROJECTS_DIR,
   ROOT,
+  getColabAdcPath,
   getEvrenApiKeys,
   getGeminiApiKey,
   maskSecret,
@@ -354,6 +356,7 @@ const server = http.createServer(async (req, res) => {
         evrenConfigured: evrenKeys.length > 0,
         evrenKeyCount: evrenKeys.length,
         evrenMasked: evrenKeys.map(maskSecret),
+        colabAdcConfigured: Boolean(getColabAdcPath()),
       });
       return;
     }
@@ -362,6 +365,10 @@ const server = http.createServer(async (req, res) => {
       const patch = {};
       if (typeof body.geminiApiKey === 'string' && body.geminiApiKey.trim()) {
         patch.geminiApiKey = body.geminiApiKey.trim();
+      }
+      if (typeof body.colabAdcJson === 'string' && body.colabAdcJson.trim()) {
+        patch.colabAdcJson = body.colabAdcJson.trim();
+        cachedColabStatus = null;
       }
       if (body.evrenApiKeys !== undefined) {
         const parsedKeys = Array.isArray(body.evrenApiKeys)
@@ -395,6 +402,7 @@ const server = http.createServer(async (req, res) => {
         evrenConfigured: evrenKeys.length > 0,
         evrenKeyCount: evrenKeys.length,
         evrenMasked: evrenKeys.map(maskSecret),
+        colabAdcConfigured: Boolean(getColabAdcPath()),
       });
       return;
     }
@@ -798,6 +806,48 @@ const server = http.createServer(async (req, res) => {
         );
         const saved = saveProject(project);
         sendJson(res, 200, { project: saved });
+        return;
+      }
+
+      // EXPORT COLAB NOTEBOOK (.ipynb)
+      if (method === 'GET' && rest === 'export-colab') {
+        if (!project.storyboard || !project.storyboard.scenes?.length) {
+          sendJson(res, 400, { error: 'Önce "AI ile Sahne Planı Oluştur" butonuna basmalısın.' });
+          return;
+        }
+        const s = readSettings();
+        const nb = buildColabNotebook({
+          project,
+          storyboard: project.storyboard,
+          previewSeconds: s.previewSeconds || 8,
+        });
+        const slug = safeFilename(project.title || project.id).replace(/\./g, '_');
+        res.writeHead(200, {
+          'Content-Type': 'application/x-ipynb+json; charset=utf-8',
+          'Content-Disposition': `attachment; filename="${slug}-colab-render.ipynb"`,
+          'Cache-Control': 'no-store',
+        });
+        res.end(JSON.stringify(nb, null, 2));
+        return;
+      }
+
+      // EXPORT PROJECT ASSETS ZIP (images + trimmed audio for Colab notebook)
+      if (method === 'GET' && rest === 'export-assets') {
+        const zipOut = path.join(projectDir(id), 'assets_export.zip');
+        const count = createProjectAssetsZip(id, zipOut);
+        if (count === 0 || !fs.existsSync(zipOut)) {
+          sendJson(res, 404, { error: 'Dışa aktarılacak görsel veya ses dosyası bulunamadı.' });
+          return;
+        }
+        const slug = safeFilename(project.title || project.id).replace(/\./g, '_');
+        const stat = fs.statSync(zipOut);
+        res.writeHead(200, {
+          'Content-Type': 'application/zip',
+          'Content-Length': stat.size,
+          'Content-Disposition': `attachment; filename="${slug}-assets.zip"`,
+          'Cache-Control': 'no-store',
+        });
+        fs.createReadStream(zipOut).pipe(res);
         return;
       }
 

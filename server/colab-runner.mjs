@@ -1,16 +1,29 @@
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PROJECTS_DIR, ROOT } from './env.mjs';
+import { PROJECTS_DIR, ROOT, getColabAdcPath } from './env.mjs';
 
 const COLAB_SESSION = 'studio-vm';
 let activeChild = null;
 let stopRequested = false;
 
+function colabBaseArgs() {
+  const adcPath = getColabAdcPath();
+  if (adcPath) return ['--auth=adc'];
+  return [];
+}
+
+function colabEnv() {
+  const adcPath = getColabAdcPath();
+  if (adcPath) return { ...process.env, GOOGLE_APPLICATION_CREDENTIALS: adcPath };
+  return process.env;
+}
+
 export function getColabAuthStatus() {
-  const res = spawnSync('colab', ['whoami'], {
+  const res = spawnSync('colab', [...colabBaseArgs(), 'whoami'], {
     encoding: 'utf8',
     timeout: 12000,
+    env: colabEnv(),
     shell: false,
   });
   const text = `${res.stdout || ''}\n${res.stderr || ''}`;
@@ -19,6 +32,7 @@ export function getColabAuthStatus() {
     const expiresMatch = text.match(/Expires in:\s*(.+)/);
     return {
       authenticated: true,
+      mode: getColabAdcPath() ? 'adc' : 'oauth2',
       email: emailMatch ? emailMatch[1] : null,
       expiresIn: expiresMatch ? expiresMatch[1].trim() : null,
     };
@@ -26,7 +40,9 @@ export function getColabAuthStatus() {
   return {
     authenticated: false,
     email: null,
-    error: text.trim().slice(0, 240) || 'colab CLI kimlik doğrulaması başarısız',
+    error:
+      text.trim().slice(0, 200) ||
+      'Bulut sunucuda Colab CLI oturumu yok — "Colab Render Notebook İndir (.ipynb)" ile anında Colab’da render alabilirsin.',
   };
 }
 
@@ -88,9 +104,18 @@ function runProcess(cmd, args, { cwd = ROOT, env = process.env, onLine = () => {
 }
 
 async function ensureColabSession({ gpu = 'T4', onLog = () => {} } = {}) {
-  const sessionsRes = spawnSync('colab', ['sessions'], {
+  const auth = getColabAuthStatus();
+  if (!auth.authenticated) {
+    throw new Error(
+      'Colab CLI oturumu aktif değil. Bunun yerine yukarıdaki "Colab Notebook İndir (.ipynb)" butonuyla Google Colab’da tek tıkla render alabilirsin.',
+    );
+  }
+  const base = colabBaseArgs();
+  const env = colabEnv();
+  const sessionsRes = spawnSync('colab', [...base, 'sessions'], {
     encoding: 'utf8',
     timeout: 15000,
+    env,
   });
   const sessionsOut = `${sessionsRes.stdout || ''}\n${sessionsRes.stderr || ''}`;
   if (sessionsOut.includes(COLAB_SESSION)) {
@@ -101,7 +126,8 @@ async function ensureColabSession({ gpu = 'T4', onLog = () => {} } = {}) {
   if (gpu === 'T4') {
     onLog('Google Colab T4 GPU oturumu açılıyor...');
     try {
-      await runProcess('colab', ['new', '-s', COLAB_SESSION, '--gpu', 'T4'], {
+      await runProcess('colab', [...base, 'new', '-s', COLAB_SESSION, '--gpu', 'T4'], {
+        env,
         onLine: onLog,
       });
       return;
@@ -112,7 +138,7 @@ async function ensureColabSession({ gpu = 'T4', onLog = () => {} } = {}) {
   }
 
   onLog('Google Colab CPU oturumu açılıyor...');
-  await runProcess('colab', ['new', '-s', COLAB_SESSION], { onLine: onLog });
+  await runProcess('colab', [...base, 'new', '-s', COLAB_SESSION], { env, onLine: onLog });
 }
 
 export async function stopColabSession({ onLog = () => {} } = {}) {

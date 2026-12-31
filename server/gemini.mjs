@@ -2,7 +2,16 @@ import { getEvrenApiKeys, getEvrenBaseUrl, getGeminiApiKey } from './env.mjs';
 import { getTemplateById } from './templates.mjs';
 
 const VALID_STAGES = new Set(['cream', 'lilac', 'espresso']);
-const VALID_TYPES = new Set(['typography', 'cards', 'diagram', 'table', 'media']);
+const VALID_TYPES = new Set([
+  'typography',
+  'cards',
+  'diagram',
+  'table',
+  'stats',
+  'timeline',
+  'quote',
+  'media',
+]);
 
 const GEMINI_MODELS = [
   'gemini-3-flash-preview',
@@ -17,6 +26,8 @@ const EVREN_MODELS = [
   'gemma-4-26b-moe',
 ];
 
+const ACCENT_CYCLE = ['#D95D39', '#4D735E', '#B87D2B', '#6E5B88', '#3B6F8C'];
+
 function extractJsonText(raw) {
   const trimmed = String(raw || '').trim();
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -27,32 +38,22 @@ function extractJsonText(raw) {
   return trimmed;
 }
 
-function buildDefaultDiagram(isVertical, heading) {
-  const short = (heading || 'Süreç').split(/\s+/).slice(0, 2).join(' ');
-  if (isVertical) {
-    return {
-      nodes: [
-        { id: 'n1', x: 420, y: 120, label: '1. Giriş', sublabel: 'Dosya & Fikir', delay: 4, color: '#D95D39' },
-        { id: 'n2', x: 420, y: 380, label: `2. ${short}`, sublabel: 'AI Analiz', delay: 18, color: '#4D735E' },
-        { id: 'n3', x: 420, y: 640, label: '3. Çıktı', sublabel: 'Colab Render', delay: 32, color: '#B87D2B' },
-      ],
-      edges: [
-        { id: 'e1', d: 'M 420 168 Q 520 250 420 332', startFrame: 12, durationFrames: 20, color: '#D95D39' },
-        { id: 'e2', d: 'M 420 428 Q 320 510 420 592', startFrame: 26, durationFrames: 20, color: '#D95D39' },
-      ],
-    };
+function deriveSmartHeading(s, projectTitle, idx) {
+  const candidates = [
+    s?.heading,
+    s?.tableTitle,
+    s?.cards?.[0]?.title,
+    s?.diagramNodes?.[0]?.label,
+    s?.timelineItems?.[0]?.title,
+    s?.stats?.[0]?.label,
+    s?.quoteText ? String(s.quoteText).split(/\s+/).slice(0, 6).join(' ') : '',
+    projectTitle,
+  ];
+  for (const c of candidates) {
+    const t = String(c || '').trim();
+    if (t) return t.slice(0, 120);
   }
-  return {
-    nodes: [
-      { id: 'n1', x: 180, y: 190, label: '1. Girdi', sublabel: 'Dosya & Prompt', delay: 4, color: '#D95D39' },
-      { id: 'n2', x: 560, y: 190, label: `2. ${short}`, sublabel: 'AI Planlama', delay: 18, color: '#4D735E' },
-      { id: 'n3', x: 940, y: 190, label: '3. Çıktı', sublabel: 'Colab MP4', delay: 32, color: '#B87D2B' },
-    ],
-    edges: [
-      { id: 'e1', d: 'M 294 190 Q 370 115 446 190', startFrame: 12, durationFrames: 20, color: '#D95D39' },
-      { id: 'e2', d: 'M 674 190 Q 750 265 826 190', startFrame: 26, durationFrames: 20, color: '#D95D39' },
-    ],
-  };
+  return `Bölüm ${idx + 1}`;
 }
 
 export function sanitizeStoryboard(raw, {
@@ -65,7 +66,6 @@ export function sanitizeStoryboard(raw, {
 }) {
   const fps = template.fps || 30;
   const totalFrames = Math.max(90, Math.round(durationSec * fps));
-  const isVertical = template.aspectRatio === '9:16';
   const stageOrder = template.stageOrder || ['espresso', 'cream', 'lilac'];
   const allowedImages = new Set(imageFiles.map((f) => `project_assets/${f.filename}`));
 
@@ -77,21 +77,19 @@ export function sanitizeStoryboard(raw, {
         stageVariant: 'espresso',
         kicker: projectTitle,
         heading: projectTitle,
-        subtitle: 'Motion Studio AI tarafından oluşturulan sahne planı.',
+        subtitle: 'Prompt içeriğine göre oluşturulan sahne planı.',
       },
     ];
   }
 
-  // Clamp scene count so each scene lasts roughly >= 2.5s
   const maxScenes = Math.max(2, Math.floor(totalFrames / 75));
   if (rawScenes.length > maxScenes) {
     rawScenes = rawScenes.slice(0, maxScenes);
   }
 
-  // Compute weights so durations sum EXACTLY to totalFrames
   const weights = rawScenes.map((s) => {
     const d = Number(s?.durationSec);
-    return Number.isFinite(d) && d > 0 ? Math.max(2, Math.min(8, d)) : template.sceneDurationSec || 4;
+    return Number.isFinite(d) && d > 0 ? Math.max(2.5, Math.min(8, d)) : template.sceneDurationSec || 4;
   });
   const weightSum = weights.reduce((a, b) => a + b, 0) || 1;
 
@@ -107,7 +105,7 @@ export function sanitizeStoryboard(raw, {
       : stageOrder[idx % stageOrder.length];
 
     let type = VALID_TYPES.has(s?.type) ? s.type : 'typography';
-    const heading = String(s?.heading || `Sahne ${idx + 1}`).trim().slice(0, 120);
+    const heading = deriveSmartHeading(s, projectTitle, idx);
     const kicker = String(s?.kicker || projectTitle).trim().slice(0, 60);
     const subtitle = s?.subtitle ? String(s.subtitle).trim().slice(0, 220) : undefined;
     const highlightWord = s?.highlightWord
@@ -137,13 +135,14 @@ export function sanitizeStoryboard(raw, {
       clean.cards = rawCards.slice(0, 4).map((c, ci) => ({
         id: `s${idx + 1}-c${ci + 1}`,
         badge: String(c?.badge || `0${ci + 1}`).slice(0, 28),
-        title: String(c?.title || `Madde ${ci + 1}`).slice(0, 48),
+        title: String(c?.title || `Başlık ${ci + 1}`).slice(0, 48),
         subtitle: String(c?.subtitle || '').slice(0, 120),
         metric: c?.metric ? String(c.metric).slice(0, 24) : undefined,
         progressValue:
           typeof c?.progressValue === 'number'
             ? Math.max(0, Math.min(100, Math.round(c.progressValue)))
             : undefined,
+        accentColor: ACCENT_CYCLE[ci % ACCENT_CYCLE.length],
         highlight: Boolean(c?.highlight ?? ci === 1),
       }));
       if (clean.cards.length === 0) clean.type = 'typography';
@@ -176,34 +175,70 @@ export function sanitizeStoryboard(raw, {
       }
     } else if (type === 'diagram') {
       const nodes = Array.isArray(s?.diagramNodes) ? s.diagramNodes : [];
-      const edges = Array.isArray(s?.diagramEdges) ? s.diagramEdges : [];
-      if (nodes.length >= 2 && nodes.length <= 4) {
-        // Place nodes cleanly inside our safe viewBox so text never clips
-        const fallback = buildDefaultDiagram(isVertical, heading);
-        clean.diagramNodes = nodes.slice(0, 3).map((n, ni) => ({
+      const validNodes = nodes
+        .filter((n) => n && String(n.label || '').trim())
+        .slice(0, 5)
+        .map((n, ni) => ({
           id: `s${idx + 1}-n${ni + 1}`,
-          x: fallback.nodes[ni]?.x ?? 560,
-          y: fallback.nodes[ni]?.y ?? 190,
-          label: String(n?.label || fallback.nodes[ni]?.label || `Adım ${ni + 1}`).slice(0, 20),
-          sublabel: String(n?.sublabel || fallback.nodes[ni]?.sublabel || '').slice(0, 24),
-          color: n?.color || fallback.nodes[ni]?.color || '#D95D39',
-          delay: 6 + ni * 14,
+          label: String(n.label).trim().slice(0, 22),
+          sublabel: n.sublabel ? String(n.sublabel).trim().slice(0, 26) : undefined,
+          color: n.color || ACCENT_CYCLE[ni % ACCENT_CYCLE.length],
+          delay: 5 + ni * 11,
         }));
-        clean.diagramEdges =
-          edges.length >= 1
-            ? fallback.edges.slice(0, clean.diagramNodes.length - 1)
-            : fallback.edges.slice(0, clean.diagramNodes.length - 1);
+      if (validNodes.length >= 2) {
+        clean.diagramNodes = validNodes;
       } else {
-        const fallback = buildDefaultDiagram(isVertical, heading);
-        clean.diagramNodes = fallback.nodes;
-        clean.diagramEdges = fallback.edges;
+        clean.type = 'typography';
+      }
+    } else if (type === 'stats') {
+      const rawStats = Array.isArray(s?.stats) ? s.stats : [];
+      const validStats = rawStats
+        .filter((st) => st && String(st.value || '').trim() && String(st.label || '').trim())
+        .slice(0, 4)
+        .map((st, si) => ({
+          value: String(st.value).trim().slice(0, 18),
+          label: String(st.label).trim().slice(0, 34),
+          note: st.note ? String(st.note).trim().slice(0, 80) : undefined,
+          progress:
+            typeof st.progress === 'number'
+              ? Math.max(0, Math.min(100, Math.round(st.progress)))
+              : undefined,
+          accentColor: st.accentColor || ACCENT_CYCLE[si % ACCENT_CYCLE.length],
+        }));
+      if (validStats.length >= 1) {
+        clean.stats = validStats;
+      } else {
+        clean.type = 'typography';
+      }
+    } else if (type === 'timeline') {
+      const rawItems = Array.isArray(s?.timelineItems) ? s.timelineItems : [];
+      const validItems = rawItems
+        .filter((it) => it && String(it.title || '').trim())
+        .slice(0, 4)
+        .map((it, ti) => ({
+          step: String(it.step || `ADIM 0${ti + 1}`).trim().slice(0, 20),
+          title: String(it.title).trim().slice(0, 42),
+          detail: it.detail ? String(it.detail).trim().slice(0, 100) : undefined,
+        }));
+      if (validItems.length >= 2) {
+        clean.timelineItems = validItems;
+      } else {
+        clean.type = 'typography';
+      }
+    } else if (type === 'quote') {
+      const qt = String(s?.quoteText || s?.subtitle || s?.heading || '').trim();
+      if (qt) {
+        clean.quoteText = qt.slice(0, 220);
+        clean.quoteAuthor = s?.quoteAuthor ? String(s.quoteAuthor).trim().slice(0, 60) : undefined;
+      } else {
+        clean.type = 'typography';
       }
     } else if (type === 'media') {
       const rawPath = s?.mediaFile ? String(s.mediaFile) : '';
       const matched =
         rawPath && allowedImages.has(rawPath)
           ? rawPath
-          : imageFiles[idx % Math.max(1, imageFiles.length)]
+          : imageFiles.length > 0
             ? `project_assets/${imageFiles[idx % imageFiles.length].filename}`
             : null;
       if (matched) {
@@ -218,7 +253,6 @@ export function sanitizeStoryboard(raw, {
     return clean;
   });
 
-  // Guarantee exact totalFrames matching last scene
   const finalTotal = scenes.reduce((acc, s) => acc + s.durationInFrames, 0);
 
   return {
@@ -239,15 +273,10 @@ function buildOfflineFallback({ prompt, projectTitle, template, durationSec, ima
     .map((s) => s.trim())
     .filter(Boolean);
   const count = Math.max(3, Math.min(8, Math.round(durationSec / (template.sceneDurationSec || 4))));
-  const types = template.recommendedTypes || ['typography', 'cards', 'diagram', 'table'];
   const stageOrder = template.stageOrder || ['espresso', 'cream', 'lilac'];
 
   const scenes = [];
   for (let i = 0; i < count; i++) {
-    const type =
-      imageFiles.length > 0 && i === count - 2
-        ? 'media'
-        : types[i % types.length];
     const line = sentences[i % Math.max(1, sentences.length)] || projectTitle;
     const words = line.split(/\s+/);
     const heading = words.slice(0, 7).join(' ');
@@ -256,7 +285,7 @@ function buildOfflineFallback({ prompt, projectTitle, template, durationSec, ima
     const scene = {
       durationSec: durationSec / count,
       stageVariant: stageOrder[i % stageOrder.length],
-      type,
+      type: imageFiles.length > 0 && i === count - 2 ? 'media' : i === 0 ? 'typography' : 'cards',
       kicker: `${projectTitle} · ${i + 1}`,
       heading,
       highlightWord,
@@ -264,22 +293,18 @@ function buildOfflineFallback({ prompt, projectTitle, template, durationSec, ima
       subtitle: line,
     };
 
-    if (type === 'cards') {
-      scene.cards = [
-        { badge: '01 · ADIM', title: 'Hızlı Başlangıç', subtitle: 'Fikrini ve dosyalarını projeye ekle.', metric: 'Adım 1' },
-        { badge: '02 · ADIM', title: 'AI Kurgu', subtitle: 'Ritimli sahneler otomatik hazırlanır.', metric: 'Gemini', highlight: true },
-        { badge: '03 · ADIM', title: 'Colab Render', subtitle: 'Örnekten sonra Full HD çıktı al.', metric: 'HD MP4' },
-      ];
-    } else if (type === 'table') {
-      scene.tableTitle = 'Özet Karşılaştırma';
-      scene.tableColumns = ['Özellik', 'Motion Studio AI', 'Geleneksel'];
-      scene.tableRows = [
-        { label: 'Hazırlık Süresi', values: ['Dakikalar', 'Saatler'] },
-        { label: 'Görsel Tutarlılık', values: ['Otomatik Kimlik', 'Manuel'] },
-        { label: 'Render Yükü', values: ['Google Colab', 'Yerel PC'] },
-      ];
-      scene.highlightColumnIndex = 1;
-    } else if (type === 'media' && imageFiles.length > 0) {
+    if (scene.type === 'cards') {
+      const chunk = Math.max(1, Math.ceil(words.length / 3));
+      scene.cards = [0, 1, 2].map((ci) => {
+        const part = words.slice(ci * chunk, (ci + 1) * chunk).join(' ') || heading;
+        return {
+          badge: `0${ci + 1}`,
+          title: part.slice(0, 32),
+          subtitle: line.slice(0, 90),
+          highlight: ci === 1,
+        };
+      });
+    } else if (scene.type === 'media' && imageFiles.length > 0) {
       scene.mediaFile = `project_assets/${imageFiles[0].filename}`;
       scene.mediaCaption = line;
     }
@@ -332,7 +357,7 @@ export async function generateStoryboard({
       }),
       provider: 'offline-fallback',
       model: 'template-engine',
-      warning: 'Gemini ve Evren LLM API anahtarı bulunamadı; şablon motoru kullanıldı.',
+      warning: 'Gemini ve Evren LLM API anahtarı bulunamadı; prompt metninden şablon üretildi.',
     };
   }
 
@@ -360,23 +385,27 @@ export async function generateStoryboard({
     ? `\nREFERANS ÖRNEK VİDEO STİL ŞABLONU (BU VİDEOYA BENZER KURGULA):\n- Kaynak: ${referenceStyle.sourceLabel}\n- Özet: ${referenceStyle.summary}\n- Ortalama sahne hızı: ${referenceStyle.pacingSec} sn\n- Açılış kancası: ${referenceStyle.hookStyle}\n- Görsel stil: ${referenceStyle.visualStyle}\n- Zemin ağırlığı: ${referenceStyle.colorMood}\n- Örnek yapı akışı: ${(referenceStyle.structureOutline || []).join(' | ')}\n- Kurgu talimatları: ${referenceStyle.promptDirectives}\n`
     : '';
 
-  const systemPrompt = `Sen profesyonel bir Türkçe Motion Graphics yönetmenisin.
-Kullanıcının promptunu ve varsa dosya/transkript içeriğini, Remotion'da render edilecek JSON storyboard şemasına dönüştür.
+  const systemPrompt = `Sen ödüllü bir Türkçe Motion Graphics yönetmenisin.
+Kullanıcının promptunu ve varsa dosya/transkript/referans bilgisini, HER ZAMAN konuya özel ve zengin JSON storyboard'a dönüştür. ASLA alakasız sabit kalıp metin ("Dosya & Prompt", "Colab MP4" vb.) yazma!
 
-GÖRSEL KİMLİK KURALLARI (KESİN):
-- Zeminler sadece "cream" (#F3EFE6), "lilac" (#D8D0E5) veya "espresso" (#2B231D) olabilir. Arka arkaya gelen sahnelerde zemin rengini değiştir.
+GÖRSEL KİMLİK KURALLARI:
+- Zeminler sadece "cream" (#F3EFE6), "lilac" (#D8D0E5) veya "espresso" (#2B231D) olabilir. Arka arkaya gelen sahnelerde zemin rengini mutlaka değiştir.
 - Tempo: Her sahne 3-5 saniye arası (hedef toplam süre: ${durationSec} saniye, yaklaşık ${targetSceneCount} sahne).
-- Şablon: ${template.name} (${template.aspectRatio}). Önerilen sahne tipleri: ${template.recommendedTypes.join(', ')}.
-- Tüm metinler doğal, çarpıcı, hatasız Türkçe olsun. Başlıklar kısa ve vurucu olsun (3-8 kelime).
-- "highlightWord" başlığın içinde geçen TEK bir kritik kelime olsun.
-- Yalnızca şu sahne tiplerini kullan:
-  1. "typography": büyük başlık + kısa alt açıklama
-  2. "cards": 2 veya 3 adet kart (cards: [{ badge, title, subtitle, metric?, highlight? }])
-  3. "table": karşılaştırma tablosu (tableTitle, tableColumns: [2-3 başlık], tableRows: [{ label, values: [...] }], highlightColumnIndex: 1)
-  4. "diagram": 3 adımlı oklarla bağlı diyagram (diagramNodes: [{ label, sublabel }])
-  5. "media": yüklenmiş bir görsel varsa mediaFile="project_assets/<filename>", mediaCaption
+- Format: ${template.name} (${template.aspectRatio}).
+- Tüm metinler doğal, çarpıcı, hatasız Türkçe olsun.
+- HER sahnede "heading" alanı ZORUNLU ve kısa/vurucu (3-7 kelime) olsun. "highlightWord" başlığın içinde geçen TEK bir kritik kelime olsun.
 
-SADECE GEÇERLİ JSON DÖNDÜR. Format:
+SAHNE TİPLERİ (Çeşitlilik oluştur — promptun içeriğine en uygun olanları seç!):
+1. "typography": büyük başlık + kısa alt açıklama
+2. "cards": 2-4 kart -> cards: [{ badge, title, subtitle, metric?, highlight? }]
+3. "diagram": 2-5 adımlı otomatik hizalanan akış diyagramı -> diagramNodes: [{ label, sublabel }] (KONUYLA İLGİLİ gerçek adımlar yaz!)
+4. "table": karşılaştırma tablosu -> tableTitle, tableColumns: [2-3 başlık], tableRows: [{ label, values: [...] }], highlightColumnIndex: 1
+5. "stats": büyük sayı/metrik kartları -> stats: [{ value, label, note?, progress? (0-100) }]
+6. "timeline": aşamalı zaman çizelgesi -> timelineItems: [{ step, title, detail }] (3-4 adım)
+7. "quote": çarpıcı alıntı / ana mesaj kartı -> quoteText, quoteAuthor?
+8. "media": yüklenmiş görsel varsa -> mediaFile="project_assets/<filename>", mediaCaption
+
+SADECE GEÇERLİ JSON DÖNDÜR:
 {
   "title": "Proje Başlığı",
   "scenes": [
@@ -384,7 +413,7 @@ SADECE GEÇERLİ JSON DÖNDÜR. Format:
       "durationSec": 4,
       "stageVariant": "espresso",
       "type": "typography",
-      "kicker": "ÜST ETİKET",
+      "kicker": "KISA ETİKET",
       "heading": "Çarpıcı Başlık",
       "highlightWord": "Çarpıcı",
       "highlightStyle": "circle",
@@ -403,7 +432,7 @@ ${prompt || 'Yüklenen içeriği kullanarak etkileyici bir motion graphics video
 YÜKLENEN GÖRSELLER:
 ${imageListDesc}
 
-${transcriptText ? `SES TRANSKRİPTİ (özet/tam):\n${transcriptText.slice(0, 6000)}\n` : ''}
+${transcriptText ? `SES TRANSKRİPTİ:\n${transcriptText.slice(0, 6000)}\n` : ''}
 ${contextDocs ? `YÜKLENEN METİN DOSYALARI:\n${contextDocs}\n` : ''}
 ${referenceBlock}
 ${revisionBlock}`;
@@ -424,7 +453,7 @@ ${revisionBlock}`;
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
             generationConfig: {
-              temperature: 0.7,
+              temperature: 0.72,
               responseMimeType: 'application/json',
             },
           }),
@@ -467,7 +496,7 @@ ${revisionBlock}`;
     geminiError = lastError;
   }
 
-  // 2) Priority 2: Evren LLM Fallback (Key 1 -> Key 2, OpenAI-compatible)
+  // 2) Priority 2: Evren LLM Fallback (Key 1 -> Key 2)
   for (let ki = 0; ki < evrenKeys.length; ki++) {
     const evrenKey = evrenKeys[ki];
     for (const model of EVREN_MODELS) {
@@ -482,7 +511,7 @@ ${revisionBlock}`;
           signal: AbortSignal.timeout(30000),
           body: JSON.stringify({
             model,
-            temperature: 0.7,
+            temperature: 0.72,
             messages: [
               { role: 'system', content: systemPrompt },
               { role: 'user', content: userPrompt },
@@ -524,7 +553,7 @@ ${revisionBlock}`;
     }
   }
 
-  // 3) Priority 3: Offline fallback if Gemini and all Evren keys/models fail
+  // 3) Priority 3: Offline fallback derived strictly from user prompt
   const fallbackRaw = buildOfflineFallback({
     prompt,
     projectTitle,
@@ -543,6 +572,6 @@ ${revisionBlock}`;
     }),
     provider: 'offline-fallback',
     model: 'template-engine',
-    warning: `AI çağrıları başarısız oldu (${lastError?.message || 'bilinmeyen hata'}); şablon motoru kullanıldı.`,
+    warning: `AI çağrıları başarısız oldu (${lastError?.message || 'bilinmeyen hata'}); prompt metninden şablon üretildi.`,
   };
 }
