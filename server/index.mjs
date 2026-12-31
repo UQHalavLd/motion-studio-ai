@@ -292,10 +292,15 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // Serve UI
+    // Serve UI (no-cache so deploys show immediately)
     if (method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
       const html = fs.readFileSync(WEB_INDEX, 'utf8');
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+        Pragma: 'no-cache',
+        Expires: '0',
+      });
       res.end(html);
       return;
     }
@@ -321,6 +326,7 @@ const server = http.createServer(async (req, res) => {
       const colab = getCachedColabStatus(force);
       sendJson(res, 200, {
         ok: true,
+        uiVersion: '3.0-dark-nle',
         node: process.version,
         ffmpeg: isFfmpegAvailable(),
         gemini: { configured: Boolean(geminiKey), masked: maskSecret(geminiKey) },
@@ -329,7 +335,7 @@ const server = http.createServer(async (req, res) => {
           keyCount: evrenKeys.length,
           masked: evrenKeys.map(maskSecret),
         },
-        colab,
+        colab: { ...colab, notebookExportReady: true },
         job: jobState,
       });
       return;
